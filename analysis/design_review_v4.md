@@ -103,5 +103,8 @@ PETG, 노즐 0.4~0.6, 벽 4~5겹, 채움 40% 자이로이드, 베어링 구멍·
 - 계산: `analysis/stability_standalone.py`, 결과 `analysis/stability_standalone_result.txt`. 질량은 STL 부피 x 밀도 추정 (`analysis/mass_props.py`).
 - 집게 끝 높이: 책상 위 19~119 mm (TPU 발 3 + 알루판 3 + 베이스판 10 + 3).
 
+## 8-2. Z 리드스크루 윗끝 (2026-12-06)
+윗끝 베어링 없이 자유로 둠 (의도). 아래 강성 커플러 + 캐리지 너트로 2점 지지, 위험 속도 약 5,600~7,000 rpm vs 사용 150 rpm. 위 베어링을 더하면 과구속. 자세한 내용과 조립 순서: `analysis/assembly_review_v4.md` 끝.
+
 ## 9. 최종 조립 점검
 `analysis/assembly_review_v4.md` 참고. 가장 큰 수정: 관절 로크너트를 조일 공구가 들어가지 않던 문제 → 허브 위를 열고 모터축 클램프를 별도 캡으로 분리.

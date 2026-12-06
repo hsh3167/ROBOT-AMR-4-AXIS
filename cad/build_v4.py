@@ -159,7 +159,8 @@ def z_carriage(c, A):
             c.add('POM V휠 + 625 베어링 (Kobra 재사용)', Pos(wx * 30.4, cy, wz) * pom_wheel(), KOBRA,
                   note='한쪽 2개는 Kobra 편심너트로 예압')
             c.add('휠 스페이서 / 편심너트 (Kobra 재사용)', Pos(wx * 30.4, cy + 8.3, wz) * Rot(90, 0, 0) * (cyl(4, 6.4, z=-3.2) - cyl(2.5, 8, z=-4)), KOBRA)
-    c.add('T8 안티백래시 너트 (Kobra)', Pos(zx, zy, -dt) * lib.t8_nut(), KOBRA)
+    c.add('T8 안티백래시 너트 (Kobra)', Pos(zx, zy, -dt) * lib.t8_nut(), KOBRA,
+          note='M3 x2 (피치 20) 구멍은 Ø4.2로 크게: 리드스크루 흔들림을 너트가 따라가도록 살짝 풀어 둔 채 위아래 왕복 후 조임')
 
 
 def base4(P, A, zc_min, zc_max):
@@ -199,9 +200,12 @@ def base4(P, A, zc_min, zc_max):
     base.add('Z 모터 브래킷 (PETG 3D프린트)', zb, MAKE)
     base.add('Z 모터 (Kobra Z모터 #3, 축 위)', Pos(zx, zy, mf) * lib.nema17_kobra(), KOBRA)
     cz = mf + 12
-    base.add('강성 커플러 5-8 (Kobra Z축)', cyl(9, 25, zx, zy, cz) - cyl(2.5, 13, zx, zy, cz - 1) - cyl(4, 13, zx, zy, cz + 12.5), KOBRA)
-    ls0, ls1 = cz + 12.5, H - 15
-    base.add(f'T8x8 리드스크루 (Kobra, {ls1 - ls0:.0f}mm로 절단, 윗끝 자유)', cyl(4, ls1 - ls0, zx, zy, ls0), KOBRA)
+    base.add('강성 커플러 5-5 (Kobra Z축 순정)', cyl(9, 25, zx, zy, cz) - cyl(2.5, 27, zx, zy, cz - 1), KOBRA,
+             note='모터축 Ø5 + 리드스크루 원래 끝의 Ø5 저널. 커플러가 5-5라 리드스크루는 원래 아래 끝(Ø5 가공부)을 살려서 자름')
+    ls0, ls1 = cz + 25, H - 15
+    lsc = cyl(2.5, 12.5, zx, zy, cz + 12.5) + cyl(4, ls1 - ls0, zx, zy, ls0)
+    base.add(f'T8x8 리드스크루 (Kobra, 아래 Ø5 저널 포함 {ls1 - cz - 12.5:.0f}mm로 절단, 윗끝 자유)', lsc, KOBRA,
+             note='윗끝 베어링 없음 (의도): 아래 강성 커플러 + 캐리지 너트 2점 지지. 위 베어링을 더하면 과구속으로 걸림. 자른 끝은 모따기')
     enclosure4(base, P)
     # 단독형 바닥판: Kobra 베드 알루판 3t 430x430 1장 (재사용, 약 1.5 kg) = 넓은 발판 + 밸러스트. 뒤쪽에 Kobra PSU를 세워 고정
     gy0, gy1 = P['gplate_y']; gt = C['gplate_t']; zt = -t
@@ -246,6 +250,7 @@ def serial4():
     deck = rbox(-45, 45, cy + 21.5, S['deck_front'], -dt, 0, 6)              # 뒤쪽은 휠 판에 붙음
     deck -= cyl(6.1, dt + 2, 0, 0, -dt - 1) + cyl(10, 3.01, 0, 0, -dt - 0.01)   # 볼트 구멍 + 머리 자리
     deck -= cyl(5, dt + 2, zx, zy, -dt - 1)                                  # 리드스크루 통과
+    deck = holes(deck, [(zx - 10, zy), (zx + 10, zy)], 4.2, -dt, 0)          # T8 너트 M3 x2, 여유 구멍 (너트 자리맞춤)
     deck = holes(deck, [(S['stop_r'] * math.cos(math.radians(a)), S['stop_r'] * math.sin(math.radians(a))) for a in S['stops_1']], 4.2, -dt, 0)
     c.add('캐리지 판 (PETG 3D프린트 15t, 관절 보스 일체)', deck, MAKE, note='M5 스토퍼는 열압입 인서트 또는 너트 매립')
     z_carriage(c, S)
@@ -360,6 +365,7 @@ def fivebar4():
     for jx in J:
         deck -= cyl(6.1, dt + 2, jx, 0, -dt - 1) + cyl(10, 3.01, jx, 0, -dt - 0.01)
     deck -= cyl(5, dt + 2, zx, zy, -dt - 1)
+    deck = holes(deck, [(zx - 10, zy), (zx + 10, zy)], 4.2, -dt, 0)          # T8 너트 M3 x2, 여유 구멍
     stops = [(jx + F['stop_r'] * math.cos(math.radians(a)), F['stop_r'] * math.sin(math.radians(a)))
              for jx, st in ((J[0], F['stops_A']), (J[1], F['stops_B'])) for a in st]
     deck = holes(deck, stops, 4.2, -dt, 0)
