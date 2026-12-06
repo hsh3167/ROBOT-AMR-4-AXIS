@@ -1,7 +1,7 @@
 ISO-10303-21;
 HEADER;
 FILE_DESCRIPTION(('Open CASCADE Model'),'2;1');
-FILE_NAME('serial_scara','2026-12-06T13:59:52',('Author'),(
+FILE_NAME('serial_scara','2026-12-06T14:29:56',('Author'),(
     'Open CASCADE'),'Open CASCADE STEP processor 8.0','build123d',
   'Unknown');
 FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));
@@ -2555,10 +2555,10 @@ SHAPE_REPRESENTATION_RELATIONSHIP() );
 #2213 = PRODUCT_DEFINITION('design','',#2214,#2217);
 #2214 = PRODUCT_DEFINITION_FORMATION('','',#2215);
 #2215 = PRODUCT(
-'base:Z 기둥: Kobra Z축 알루 프로파일 (2040 가정, 298 mm로 
-절단, 재사용)',
-'base:Z 기둥: Kobra Z축 알루 프로파일 (2040 가정, 298 mm로 
-절단, 재사용)','',(#2216));
+'base:Z 기둥: Kobra Z축 세로 기둥 알루 V슬롯 프로파일 
+(2040 추정, 298 mm로 절단, 재사용)',
+'base:Z 기둥: Kobra Z축 세로 기둥 알루 V슬롯 프로파일 
+(2040 추정, 298 mm로 절단, 재사용)','',(#2216));
 #2216 = PRODUCT_CONTEXT('',#2,'mechanical');
 #2217 = PRODUCT_DEFINITION_CONTEXT('part definition',#2,'design');
 #2218 = ADVANCED_BREP_SHAPE_REPRESENTATION('',(#11,#2219),#4325);
@@ -5123,8 +5123,8 @@ SHAPE_REPRESENTATION_RELATIONSHIP() );
 #4333 = PRODUCT_DEFINITION_SHAPE('Placement','Placement of an item',
   #4334);
 #4334 = NEXT_ASSEMBLY_USAGE_OCCURRENCE('120',
-'base:Z 기둥: Kobra Z축 알루 프로파일 (2040 가정, 298 mm로 
-절단, 재사용)','',#5,#2213,$);
+'base:Z 기둥: Kobra Z축 세로 기둥 알루 V슬롯 프로파일 
+(2040 추정, 298 mm로 절단, 재사용)','',#5,#2213,$);
 #4335 = PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,(#2215));
 #4336 = SHAPE_DEFINITION_REPRESENTATION(#4337,#4343);
 #4337 = PRODUCT_DEFINITION_SHAPE('','',#4338);

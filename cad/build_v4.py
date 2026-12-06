@@ -24,7 +24,7 @@ VENDOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vendor')
 def params(A=None):
     A = A or S
     P = dict(C); P.update(col_x=0.0, col_y=A['col_y'], front_y=A['deck_front'], enc_t=A['enc_t'])
-    y1 = A['col_y'] - 24.0                                   # 인클로저 앞벽 바깥면 (컬럼 발 뒤)
+    y1 = A['col_y'] - 24.0 - (C['zprof_d'] - 20.0)          # 인클로저 앞벽 바깥면 (컬럼 발 뒤). 4040이면 20 뒤로
     P['enc_y'] = (y1 - C['enc_d'], y1)
     P['base_y'] = (y1 - C['enc_d'] - 6, A['base_front'])
     g0 = y1 - C['enc_d'] - C['gplate_back']
@@ -181,16 +181,19 @@ def base4(P, A, zc_min, zc_max):
     plate = holes(plate, gb, 5.5, -t, 0)
     base.add('베이스판 (PETG 3D프린트 10t)', plate, MAKE,
              note=f'{x1 - x0:.0f}x{y1 - y0:.0f}: 베드 {max(x1 - x0, y1 - y0):.0f} mm 이상이면 한 장, 작으면 2분할 + 겹침 이음. 바닥판에 M5 x6 (너트 아래)')
-    foot = box(-45, 45, P['enc_y'][1], cy + 10, 0, 60) - box(-20.2, 20.2, cy - 10.2, cy + 10.2, 10, 61)
+    dd = C['zprof_d'] - 20.0; pn = '2040' if dd == 0 else '4040'
+    foot = box(-45, 45, P['enc_y'][1], cy + 10, 0, 60) - box(-20.2, 20.2, cy - 10.2 - dd, cy + 10.2, 10, 61)
     base.add('컬럼 발 (PETG 3D프린트, 인클로저 앞벽과 볼트 체결)', foot, MAKE, note='프로파일은 옆에서 M5 볼트 + Kobra T너트 x4로 고정, 발은 베이스판에 M5 x4')
-    prof = box(-20, 20, cy - 10, cy + 10, 10, H)
+    prof = box(-20, 20, cy - 10 - dd, cy + 10, 10, H)
     for sx in (-1, 1):
-        prof -= box(sx * 20 - 3, sx * 20 + 3, cy - 5.5, cy + 5.5, 9, H + 1)   # 휠이 도는 V홈 (근사)
+        for sy_ in ((0,) if dd == 0 else (0, -20)):
+            prof -= box(sx * 20 - 3, sx * 20 + 3, cy + sy_ - 5.5, cy + sy_ + 5.5, 9, H + 1)   # 휠이 도는 V홈 (근사, 휠은 y=cy 홈)
     for gx in (-10, 10):
-        for sy in (-1, 1):
-            prof -= box(gx - 3, gx + 3, cy + sy * 10 - 3, cy + sy * 10 + 3, 9, H + 1)
-    base.add(f'Z 기둥: Kobra Z축 알루 프로파일 (2040 가정, {H - 10:.0f} mm로 절단, 재사용)', prof, KOBRA, note='단면 실측 필요')
-    cap = box(-36, 36, cy - 10, cy + 36, H, H + 10)
+        for yf in (cy + 10, cy - 10 - dd):
+            prof -= box(gx - 3, gx + 3, yf - 3, yf + 3, 9, H + 1)
+    base.add(f'Z 기둥: Kobra Z축 세로 기둥 알루 V슬롯 프로파일 ({pn} 추정, {H - 10:.0f} mm로 절단, 재사용)', prof, KOBRA,
+             note='단면은 공개 자료 없음. 2040/4040 모두 휠이 타는 두 면 간격 40이라 캐리지 동일, 4040이면 params zprof_d=40')
+    cap = box(-36, 36, cy - 10 - dd, cy + 36, H, H + 10)
     cap = holes(cap, [(sx * 30, cy + 16) for sx in (-1, 1)], 4.2, H, H + 10)   # 스토퍼 M5 탭
     base.add('컬럼 윗캡 (PETG 3D프린트)', cap, MAKE, note='프로파일 끝 중심 구멍에 M5 x2 (탭)')
     for sx in (-1, 1):
