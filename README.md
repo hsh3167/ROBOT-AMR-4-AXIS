@@ -109,6 +109,7 @@ python analysis/check_interference.py                 # 간섭 검사 (약 1분)
 - Trigorilla Spe A PCB 외형과 구멍 위치.
 - 35kg 서보 모델과 치수(현재 40.5 × 20 × 38 mm 표준 크기 가정), 신호를 파트팬 출력에서 낼 수 있는지.
 - 5절 힌지핀 절단 길이, E-CON 리본 실제 길이.
+- Kobra Z 기둥 프로파일 단면(2040 가정)과 원래 휠 간격, V휠 치수 → `analysis/assembly_review_v4.md` 끝의 실측 목록.
 - Kobra PSU 외형 치수(215 × 50 × 115 가정)와 단자 위치 → PSU 브래킷·단자 커버 수정. AC 전압 선택 스위치 220V 확인.
 
 ## 이전 버전

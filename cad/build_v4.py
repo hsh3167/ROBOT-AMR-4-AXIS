@@ -44,10 +44,17 @@ def locknut_m10():
     return Pos(0, 0, 5) * extrude(RegularPolygon(9.8, 6), 5, both=True) - cyl(5, 12, z=-1)
 
 
+WHEEL_X = 20.0 + 9.8   # 휠 중심 x = 프로파일 옆면(2040 가정 ±20) + 9.8 (V-slot 표준 휠 간격 59.6의 절반 - 20). 편심너트로 ±0.75 조정
+
+
 def pom_wheel():
-    """Kobra POM V휠 (Ø24.4 x 10.2, 625 베어링 2개 내장 가정). 원점 = 휠 중심, 축 = y"""
-    w = cyl(11.9, 10.2, z=-5.1) - cyl(2.5, 12, z=-6)
-    w -= cyl(13, 2, z=-1) - cyl(10.5, 3, z=-1.5)                     # V 홈 근사
+    """Kobra Z축 POM V휠 (확인: Ø약 24 x 10.2, V 끝 폭 6, 625ZZ 베어링 2개, Kobra2MaxInsights 'axes').
+    V 측면 45° 가정 -> 옆면 반경 약 9.9. 원점 = 휠 중심, 축 = y"""
+    w = cyl(12, 6, z=-3)
+    w += Pos(0, 0, 3) * Cone(12, 9.9, 2.1, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    w += Pos(0, 0, -5.1) * Cone(9.9, 12, 2.1, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    w -= cyl(8, 10.4, z=-5.2)                                         # 625ZZ 2개 자리 (Ø16)
+    w += cyl(8, 10.2, z=-5.1) - cyl(2.5, 12, z=-6)                    # 625ZZ (외경 16, 내경 5)
     return Rot(90, 0, 0) * w
 
 
@@ -152,13 +159,13 @@ def z_carriage(c, A):
     wp = box(-42, 42, cy + 11.5, cy + 21.5, -20, 70)
     for wx in (-1, 1):
         for wz in A['wheel_z']:
-            wp -= Pos(wx * 30.4, cy + 16, wz) * Rot(90, 0, 0) * Cylinder(2.6, 14)
+            wp -= Pos(wx * WHEEL_X, cy + 16, wz) * Rot(90, 0, 0) * Cylinder(2.6, 14)
     c.add('Z 휠 판 (PETG 3D프린트 10t)', wp, MAKE, note='캐리지 판과 한 몸 L자로 출력 (옆으로 눕혀서). 따로 뽑으면 M4 x4 + 인서트로 결합')
     for wx in (-1, 1):
         for wz in A['wheel_z']:
-            c.add('POM V휠 + 625 베어링 (Kobra 재사용)', Pos(wx * 30.4, cy, wz) * pom_wheel(), KOBRA,
+            c.add('POM V휠 + 625 베어링 (Kobra 재사용)', Pos(wx * WHEEL_X, cy, wz) * pom_wheel(), KOBRA,
                   note='한쪽 2개는 Kobra 편심너트로 예압')
-            c.add('휠 스페이서 / 편심너트 (Kobra 재사용)', Pos(wx * 30.4, cy + 8.3, wz) * Rot(90, 0, 0) * (cyl(4, 6.4, z=-3.2) - cyl(2.5, 8, z=-4)), KOBRA)
+            c.add('휠 스페이서 / 편심너트 (Kobra 재사용)', Pos(wx * WHEEL_X, cy + 8.3, wz) * Rot(90, 0, 0) * (cyl(4, 6.4, z=-3.2) - cyl(2.5, 8, z=-4)), KOBRA)
     c.add('T8 안티백래시 너트 (Kobra)', Pos(zx, zy, -dt) * lib.t8_nut(), KOBRA,
           note='M3 x2 (피치 20) 구멍은 Ø4.2로 크게: 리드스크루 흔들림을 너트가 따라가도록 살짝 풀어 둔 채 위아래 왕복 후 조임')
 
