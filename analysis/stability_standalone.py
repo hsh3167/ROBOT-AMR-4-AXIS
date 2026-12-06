@@ -1,5 +1,5 @@
 """단독형 (책상 위) V4 넘어짐 검토. python analysis/stability_standalone.py
-- 로봇 질량/무게중심: analysis/mass_props.py (STL 부피 x 밀도, 구매·분해품 가정 질량). Kobra PSU 1.3 kg [가정]
+- 로봇 질량/무게중심: analysis/mass_props.py (STL 부피 x 밀도, 구매·분해품 가정 질량). Kobra PSU 약 1.0 kg (Anycubic 부품 사양 1025 g, 포장 포함일 수 있음)
 - 지지 다각형 = 바닥판(Kobra 베드 430x430) 모서리 TPU 발 4개 (x ±195, 앞/뒤 끝 -20)
 - 관절 범위 전체를 훑어 (직렬: J1 lim_1 x J2 ±150, 5절: 도달 가능한 모든 점) Z 최고 + 물건 1 kg 최악 자세를 찾음
 - a_tip = 그 방향으로 팔(움직이는 질량)이 가속/감속할 때 넘어지기 시작하는 가속도 = g * M * d / sum(m_arm * h)

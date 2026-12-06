@@ -46,7 +46,7 @@ def tag(x, y, t, color):
             bbox=dict(fc=color, ec='none', boxstyle='round,pad=0.25'), zorder=7)
 
 # ---------- title ----------
-ax.text(3, 179, 'Kobra 재활용 SCARA V4 저가형 배선도 (실물 사진판)', fontsize=22, fontweight='bold', va='top')
+ax.text(3, 179, 'Kobra 재활용 SCARA V4 단독형 배선도 (최종, 실물 사진판)', fontsize=22, fontweight='bold', va='top')
 ax.text(3, 173.2, '5절 링크 / 직렬 SCARA 공통. 보드 1장(Trigorilla Spe A)으로 스테퍼 4축 + 서보 그리퍼.  '
         '선 색 = 보드 커넥터.  핀 순서·선 색은 분해할 때 실물로 확인 (실측 전 설계안, 2026-12-06)',
         fontsize=10.5, va='top', color='#424a53')
@@ -94,7 +94,7 @@ for i in range(4):
 ax.text(243, 137.5, 'Kobra PSU', fontsize=8, ha='center', fontweight='bold', zorder=5)
 ax.text(243, 133.8, '24V 500W', fontsize=8.6, ha='center', fontweight='bold', zorder=5)
 ax.text(243, 130.4, 'AC 220V\nOUT 24V 21A', fontsize=7, ha='center', va='center', zorder=5)
-ax.text(256, 137, 'SMPS (재사용)\n인클로저 뒤\n단자 커버 필수', fontsize=8.6, va='center', zorder=5)
+ax.text(256, 137, 'SMPS (재사용)\n213.9×113×50 mm\n인클로저 뒤, 단자 커버', fontsize=8.6, va='center', zorder=5)
 # E-stop
 ax.add_patch(Rectangle((236, 101), 14, 14, fc='#ffd33d', ec='#9a6700', lw=1.2, zorder=3))
 ax.add_patch(Circle((243, 108), 5.0, fc='#cf222e', ec='#82071e', lw=1.5, zorder=4))

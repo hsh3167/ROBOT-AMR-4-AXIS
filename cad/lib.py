@@ -160,30 +160,115 @@ def buck_module():
     return b
 
 
+# Trigorilla Spe A V1.0.0: 공개 3D 모델 없음. 1coderookie 'mainboard_K2Pro_labeled' 사진(1142x643 px)에서
+# 커넥터 핀 피치로 축척을 잡음 (XH 2.5 mm, PHB 2.0 mm -> 0.145 mm/px). PCB 약 136 x 96 mm (사진 추정, 실측 권장).
+MB_SCALE = 0.145
+MB_PX = (35.0, 975.0, 0.0, 662.0)          # PCB 가장자리 (사진 px): x0, x1, y0(위), y1(아래)
+MB_W = (MB_PX[1] - MB_PX[0]) * MB_SCALE
+MB_H = (MB_PX[3] - MB_PX[2]) * MB_SCALE
+MB_HOLES_PX = [(75, 40), (88, 545), (862, 535), (862, 62)]   # 마지막(오른쪽 위)은 가정
+
+
+def _mb(px, py):
+    return (px - MB_PX[0]) * MB_SCALE - MB_W / 2, MB_H / 2 - (py - MB_PX[2]) * MB_SCALE
+
+
+def _mbox(x0, x1, y0, y1, h, z0=1.6):
+    a = _mb(x0, y1); b = _mb(x1, y0)
+    return box(a[0], b[0], a[1], b[1], z0, z0 + h)
+
+
 def trigorilla_board():
-    """Trigorilla Spe A V1.0.0 (치수 가정: PCB 200x115, 모서리 M3 4개, 하우징 238x142 에서 추정 - TBD 실측).
-    원점 = PCB 뒷면 중심, 부품면 +z. 공개 3D 모델은 찾지 못함."""
-    W, H = 200.0, 115.0
+    """Trigorilla Spe A V1.0.0 (Kobra 2 Max 보드 A). 원점 = PCB 뒷면 중심, 부품면 +z, +x = USB 쪽, +y = 전원 단자 쪽.
+    반환: pcb, 부품(합친 형상), 구멍 좌표 [(x, y)], 커넥터 목록 [(이름, x, y)]"""
+    W, H = MB_W, MB_H
     pcb = box(-W / 2, W / 2, -H / 2, H / 2, 0, 1.6)
-    for sx in (-1, 1):
+    holes_ = [_mb(*p) for p in MB_HOLES_PX]
+    for hx, hy in holes_:
+        pcb -= cyl(1.6, 4, hx, hy, -1)
+    c = Part(); con = []
+    def add(name, x0, x1, y0, y1, h, pin_pitch=None):
+        nonlocal c
+        b = _mbox(x0, x1, y0, y1, h)
+        if pin_pitch:                                   # 커넥터 입구 홈 (모양 구분용)
+            a_ = _mb(x0, y1); b_ = _mb(x1, y0)
+            b -= box(a_[0] + 0.8, b_[0] - 0.8, a_[1] + 0.8, b_[1] - 0.8, 1.6 + h - 3, 1.6 + h + 1)
+        c += b; con.append((name, *_mb((x0 + x1) / 2, (y0 + y1) / 2)))
+    # 위쪽 가장자리
+    add('LIGHT 2p XH', 183, 237, 22, 48, 7, 2.5)
+    add('ACC-SENSOR 7p PH', 244, 357, 22, 62, 6, 2.0)
+    add('Z-OFFSET 2p PH', 360, 407, 22, 62, 6, 2.0)
+    add('T1 (베드 서미스터) 2p', 410, 457, 22, 62, 6, 2.0)
+    add('MB-FAN 2p XH', 468, 517, 22, 62, 7, 2.5)
+    tb = _mbox(578, 737, 12, 100, 12)                   # 5.08 나사단자 4p: HOTBED -/+ , POWER -/+
+    for k in range(4):
+        x_, y_ = _mb(598 + k * 39.5, 40)
+        tb -= cyl(1.6, 5, x_, y_, 1.6 + 12 - 4)
+    c += tb; con.append(('POWER IN 24V (오른쪽 2핀) / HOTBED (왼쪽 2핀, 미사용)', *_mb(657, 56)))
+    # 왼쪽 가장자리 (리본)
+    add('E-CON 24p PHB 2.0 (프린트헤드 리본)', 38, 118, 148, 338, 9, 2.0)
+    add('X-CON 14p PHB 2.0 (X 리본)', 38, 118, 343, 462, 9, 2.0)
+    # 아래쪽 가장자리
+    add('Y-CON 7p XH', 112, 262, 568, 645, 7, 2.5)
+    add('ZL 4p XH', 262, 350, 568, 645, 7, 2.5)
+    add('ZR 4p XH (미사용)', 350, 440, 568, 645, 7, 2.5)
+    add('SCREEN FPC (미사용)', 500, 650, 575, 602, 2.5)
+    # 오른쪽 가장자리: USB-A x3 (PCB 밖으로 약 2 mm 돌출)
+    for y0_, y1_, nm in ((205, 255, 'U-FRIMWARE'), (290, 340, 'U-EXT2'), (385, 432, 'U-EXT1')):
+        a_ = _mb(810, y1_); b_ = _mb(990, y0_)
+        u = box(a_[0], b_[0], a_[1], b_[1], 1.6, 8.6)
+        u -= box(b_[0] - 10, b_[0] + 1, a_[1] + 1.2, b_[1] - 1.2, 3.0, 7.4)
+        c += u; con.append(('USB-A ' + nm, *_mb(900, (y0_ + y1_) / 2)))
+    # 방열판: TMC2209 x4 + SoC (핀 홈)
+    for (x0, x1, y0, y1, h) in ((143, 262, 183, 277, 9), (143, 262, 328, 423, 9), (143, 262, 458, 548, 9),
+                                (303, 410, 458, 548, 9), (622, 722, 383, 462, 6)):
+        hs = _mbox(x0, x1, y0, y1, h)
+        a_ = _mb(x0, y1); b_ = _mb(x1, y0)
+        n = int((b_[1] - a_[1]) / 2.4)
+        for k in range(1, n):
+            yy = a_[1] + k * (b_[1] - a_[1]) / n
+            hs -= box(a_[0] - 1, b_[0] + 1, yy - 0.5, yy + 0.5, 1.6 + 2.5, 1.6 + h + 1)
+        c += hs
+    con += [('TMC2209 X', *_mb(202, 230)), ('TMC2209 Y', *_mb(202, 375)), ('TMC2209 Z', *_mb(202, 503)), ('TMC2209 E', *_mb(356, 503))]
+    # 콘덴서, 버저, Wi-Fi, 인덕터
+    for (px, py, r, h) in ((767, 40, 4.0, 12), (205, 152, 2.6, 8), (190, 312, 2.6, 8), (124, 490, 2.6, 8), (280, 495, 2.6, 8), (585, 220, 2.6, 6)):
+        x_, y_ = _mb(px, py); c += cyl(r, h, x_, y_, 1.6)
+    x_, y_ = _mb(850, 470); c += cyl(6, 9.5, x_, y_, 1.6)
+    c += _mbox(790, 890, 100, 195, 2.5)
+    x_, y_ = _mb(900, 100); c += cyl(1.5, 3, x_, y_, 1.6)
+    for py in (195, 250, 310):
+        c += _mbox(390, 425, py - 18, py + 18, 4)
+    return pcb, c, holes_, con
+
+
+def kobra_psu():
+    """Kobra 2 Max PSU 24V 500W (Anycubic 스토어: 213.9 x 113 x 50 mm, 약 1 kg). 원점 = 바닥 중심,
+    세워 놓은 상태: x 길이 213.9, y 두께 50, z 높이 113. 단자(AC L/N/PE, DC V-/V+)와 전압 선택 스위치 = +x 끝 (배치는 가정),
+    냉각팬 60x60x15 = -y 큰 면 (가정)"""
+    L, T, H = 213.9, 50.0, 113.0
+    b = box(-L / 2, L / 2, -T / 2, T / 2, 0, H)
+    b -= box(L / 2 - 22, L / 2 + 1, -T / 2 + 4, T / 2 - 4, 8, H - 8)              # 단자 칸 (커버 판 안쪽)
+    tb = box(L / 2 - 20, L / 2 - 8, -T / 2 + 6, T / 2 - 6, 10, H - 10)               # 단자대 5극 (L N PE V- V+)
+    for k in range(5):
+        tb -= Pos(L / 2 - 7, 0, 18 + k * 18) * Rot(0, 90, 0) * Cylinder(2.2, 4)
+    b += tb
+    b += box(L / 2 - 4, L / 2 + 2, -6, 6, 92, 100)                                   # 전압 선택 스위치 (115/230)
+    b -= Pos(-30, -T / 2 + 1, H / 2) * Rot(90, 0, 0) * Cylinder(29, 3)              # 60 mm 팬 자리
+    b += Pos(-30, -T / 2 + 2, H / 2) * Rot(90, 0, 0) * (Cylinder(29, 1) - Cylinder(26, 2) + Cylinder(12, 1))
+    for k in range(9):                                                                # 통풍 슬롯 (+y 면)
+        b -= box(-L / 2 + 20 + k * 16, -L / 2 + 26 + k * 16, T / 2 - 1.5, T / 2 + 1, 20, H - 20)
+    for sx in (-1, 1):                                                                # 장착 M4 x4 (아랫면, 가정)
         for sy in (-1, 1):
-            pcb -= cyl(1.6, 4, sx * (W / 2 - 4.5), sy * (H / 2 - 4.5), -1)
-    c = Part()
-    for i in range(3):                                   # USB-A x3 (U-EXT1/2, U-FRIMWARE)
-        c += box(W / 2 - 14, W / 2 + 1, -45 + i * 17, -45 + i * 17 + 13.5, 1.6, 8.6)
-    c += box(-W / 2 + 6, -W / 2 + 36, H / 2 - 12, H / 2 - 2, 1.6, 10)      # E-CON 24p
-    c += box(-W / 2 + 40, -W / 2 + 60, H / 2 - 12, H / 2 - 2, 1.6, 10)     # X-CON 14p
-    c += box(-W / 2 + 64, -W / 2 + 82, H / 2 - 10, H / 2 - 2, 1.6, 9)      # Y-CON 7p
-    c += box(-W / 2 + 86, -W / 2 + 96, H / 2 - 10, H / 2 - 2, 1.6, 9)      # ZL
-    c += box(-W / 2 + 99, -W / 2 + 109, H / 2 - 10, H / 2 - 2, 1.6, 9)     # ZR
-    c += box(-W / 2 + 2, -W / 2 + 18, -H / 2 + 4, -H / 2 + 24, 1.6, 13)    # POWER 단자
-    for i in range(4):                                   # TMC2209 x4
-        c += box(-40 + i * 16, -34 + i * 16, -10, -4, 1.6, 2.6)
-    c += box(20, 34, -8, 6, 1.6, 3.0)                    # SoC R528
-    for i in range(3):
-        c += cyl(4, 11, -60 + i * 10, -35, 1.6)          # 전해 콘덴서
-    c += box(-30, -6, 25, 45, 1.6, 2.4)                  # Wi-Fi 모듈
-    return pcb, c
+            b -= cyl(2.0, 8, sx * (L / 2 - 30), sy * 12.5, -1)
+    return b
+
+
+def ac_inlet_box():
+    """Kobra AC 인렛 박스 (IEC C14 + 로커 스위치 + 퓨즈 서랍, 일체형 모듈 가정 50 x 28 x 30). 원점 = 패널면 중심, 몸체 -y"""
+    m = box(-25, 25, -30, 0, -14, 14) + box(-27, 27, 0, 2, -16, 16)
+    m -= box(-21, -1, 1, 3, -7, 7)                                                    # C14 소켓 입구
+    m += box(5, 20, 0, 4, -8, 8) - box(6, 19, 3, 5, -1, 1)                            # 로커 스위치
+    return m
 
 
 def fan80():

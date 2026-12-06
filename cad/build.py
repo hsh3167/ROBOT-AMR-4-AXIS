@@ -101,7 +101,7 @@ def enclosure(b, P):
     # 보드 마운트판 (뒤벽 안쪽, 세로) + 스탠드오프 + 보드
     mp = box(-108, 98, y0 + t, y0 + t + 3, 10, 140)
     b.add('보드 마운트판 (알루 3t / 3D프린트)', mp, MAKE)
-    pcb, comp = lib.trigorilla_board()
+    pcb, comp = lib.trigorilla_board()[:2]
     T = Pos(-5, y0 + t + 3 + 8, 75) * Rot(-90, 0, 0)           # 왼쪽 팬과 겹치지 않게
     so = Part()
     for sx in (-1, 1):

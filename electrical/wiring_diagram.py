@@ -17,17 +17,22 @@ def ln(pts,color='#344054',lw=2,label=None,lpos=None,ls='-'):
     if label: ax.text(*lpos,label,fontsize=8.3,color=color,ha='center',va='bottom',bbox=dict(fc='white',ec='none',pad=0.5))
 RED='#c01048'; BLU='#2f6fdb'; GRN='#12805c'; GRY='#667085'; ORG='#b54708'
 
-ax.text(1,103,'SCARA V4 단독형 배선도 (5절 링크 / 직렬 공통 · 보드 A 1장 = 4축 + 서보 그리퍼)',fontsize=15,fontweight='bold',va='top')
+ax.text(1,103,'SCARA V4 단독형 배선도 (최종) · 5절 링크 / 직렬 공통 · 보드 1장 = 4축 + 서보 그리퍼',fontsize=15,fontweight='bold',va='top')
 ax.text(1,98.8,'파랑 = Kobra 2 Max · 주황 = 회사재고 · 빨강 = 추가 구매 · 회색 = 예비/벤치 · 직렬: X=J1 어깨, Y=J2 팔꿈치 · 핀 순서 실물 확인',fontsize=9.5,color=GRY,va='top')
 
 # power chain
-bx(1,74,20,14,'Kobra PSU 24V',['재사용 SMPS 500W','AC 220V ← Kobra 인렛','스위치 + 퓨즈 (Kobra)'],kind='kobra')
-bx(25,77,13,8,'퓨즈 5A',['선택, 보드 앞'],kind='buy')
-bx(42,77,17,8,'비상정지 (NC)',['버섯형, 24V 차단'],kind='buy')
-ln([(21,81),(25,81)],RED,3); ln([(38,81),(42,81)],RED,3)
-ln([(59,81),(64,81),(64,63)],RED,3); ln([(64,63),(68,63)],RED,3)
-ax.text(64.8,72,'24V 버스',fontsize=9,color=RED,rotation=90)
-bx(1,56,20,12,'DDR-240B-24 (회사재고)',['나중 AMR 탑재 때만','배터리 7S → 24V'],kind='opt')
+bx(1,87,13,6.5,'AC 220V',['Kobra 전원 코드'],kind='kobra',fs=10)
+bx(19,87,21,6.5,'Kobra AC 인렛',['스위치 + 퓨즈, 프린트 홀더'],kind='kobra',fs=10)
+ln([(14.4,90),(18.6,90)],'#7a2e0e',3)
+ln([(28.5,86.6),(28.5,84.5),(11,84.5),(11,81.8)],'#7a2e0e',3)
+ax.text(30,84.9,'AC L/N/PE',fontsize=8,color='#7a2e0e',ha='left')
+bx(1,70,20,11,'Kobra PSU 24V 500W',['213.9 × 113 × 50 mm','인클로저 뒤, 단자 커버'],kind='kobra',fs=10)
+bx(42,70,17,8,'비상정지 (NC)',['버섯형, 뚜껑, 24V 차단'],kind='buy')
+ln([(21.4,74),(41.6,74)],RED,3)
+ax.text(31.5,74.6,'AWG18 · 뒷벽 TPU 부싱',fontsize=8,color=RED,ha='center')
+ln([(59.4,74),(64,74),(64,63)],RED,3); ln([(64,63),(68,63)],RED,3)
+ax.text(64.8,66,'24V 버스',fontsize=9,color=RED,rotation=90)
+bx(1,56,20,12,'(나중) AMR 탑재 시',['DDR-240B-24 (회사재고)','배터리 7S → 24V, PSU 대신'],kind='opt',ls=(0,(4,3)))
 bx(1,38,20,12,'PC',['파이썬 GUI, IK, 궤적','보드와 Wi-Fi 통신','(보드 USB는 PC 연결 불가)'],kind='opt')
 ln([(21,46),(66,46)],GRY,1.5,ls=(0,(4,3))); ax.text(43,46.6,'Wi-Fi (보드 A)',fontsize=8.5,color=GRY,ha='center')
 
@@ -60,6 +65,7 @@ ax.text(1,30,'주의',fontsize=10,fontweight='bold',color=ORG,va='top')
 for i,t in enumerate(['• 순정 전류(X 1.4 / Y 1.8 / Z 1.8 A)를 그대로 쓰지 말 것',
                       '• 모터 6핀 커넥터는 코일 쌍(약 4 Ω)을 측정해 A1-A2 / B1-B2로',
                       '• 핫베드 MOSFET 보드는 빼고 24V → 보드 직결',
+                      '• PSU 24V 출력엔 퓨즈가 없음 → PSU-비상정지-보드 배선은 AWG18로 짧게',
                       '• 비상정지 시 Z가 내려올 수 있음 → 하단 금형스프링 완충',
                       '• 보드 루팅/쓰기 전 원본 이미지 백업']):
     ax.text(1,26.5-i*3.3,t,fontsize=9,va='top',color='#344054')

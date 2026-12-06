@@ -118,6 +118,10 @@ def enclosure4(b, P):
     x0, x1 = P['enc_x']; y0, y1 = P['enc_y']; h = P['enc_h']; t = P['enc_t']
     shell = rbox(x0, x1, y0, y1, 0, h, 6) - rbox(x0 + t, x1 - t, y0 + t, y1 - t, -1, h + 1, 3)
     shell -= Pos(x0 + 1, (y0 + y1) / 2, 75) * Rot(0, 90, 0) * Cylinder(38, 20)
+    for k in (-1, 0, 1):                                                              # 팬 그릴 (벽 일체 살 3개)
+        shell += box(x0, x0 + 2.5, (y0 + y1) / 2 + k * 19 - 1.5, (y0 + y1) / 2 + k * 19 + 1.5, 37, 113)
+    lid_pts = [(x0 + t / 2, y0 + 30), (x1 - t / 2, y0 + 30), (x0 + t / 2, y1 - 30), (x1 - t / 2, y1 - 30)]
+    shell = holes(shell, lid_pts, 4.0, h - 9, h)                                     # 뚜껑 M3 인서트 x4
     for i in range(7):
         shell -= box(x1 - t - 1, x1 + 1, y0 + 20 + i * 12, y0 + 26 + i * 12, 40, 120)
     shell += box(x0, x1, y0, y1, 0, 4) - box(x0 + 14, x1 - 14, y0 + 14, y1 - 14, -1, 5)
@@ -125,24 +129,27 @@ def enclosure4(b, P):
     b.add('전장 인클로저 본체 = 구조 프레임 (PETG 3D프린트, 벽 8 mm)', shell, MAKE, note='앞벽이 컬럼 발을 받침. 2~3분할 인쇄 후 볼트 결합')
     ex, ey = -60, y1 - 30
     lid = rbox(x0, x1, y0, y1, h, h + 3, 6) - cyl(11.2, 10, ex, ey, h - 2)
+    lid = holes(lid, lid_pts, 3.4, h, h + 3)
     for i in range(6):
         lid -= box(14 + i * 18, 20 + i * 18, y0 + 20, y1 - 20, h - 1, h + 4)
     glands = [(-105, y1 - 16), (-20, y1 - 16), (0, y1 - 16)]
     for gx, gy in glands:
         lid -= cyl(7.8, 10, gx, gy, h - 2)
-    b.add('인클로저 뚜껑 (3D프린트 PETG 3t)', lid, MAKE)
+    b.add('인클로저 뚜껑 (3D프린트 PETG 3t, M3 x4)', lid, MAKE)
     b.add('비상정지 버섯 스위치 NC 22 mm (구매)', Pos(ex, ey, h + 3) * lib.estop(), BUY)
-    mp = box(-108, 98, y0 + t, y0 + t + 3, 10, 140)
+    pcb, comp, mb_holes, mb_con = lib.trigorilla_board()
+    bw, bh = lib.MB_W, lib.MB_H
+    mp = box(-bw / 2 - 10, bw / 2 + 10, y0 + t, y0 + t + 3, 75 - bh / 2 - 8, 75 + bh / 2 + 8)
     b.add('보드 마운트판 + 스탠드오프 일체 (3D프린트)', mp, MAKE)
-    pcb, comp = lib.trigorilla_board()
-    T = Pos(-5, y0 + t + 3 + 8, 75) * Rot(-90, 0, 0)
+    # 보드: 부품면이 앞(+y), 전원 단자가 위(뚜껑 쪽), 리본 커넥터(E-CON/X-CON)가 오른쪽(+x), USB가 왼쪽
+    T = Pos(0, y0 + t + 3 + 8, 75) * Rot(0, 0, 180) * Rot(90, 0, 0)
     so = Part()
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            so += T * cyl(3, 8, sx * 95.5, sy * 53, -8)
+    for hx, hy in mb_holes:
+        so += T * (cyl(3, 8, hx, hy, -8) - cyl(1.25, 9, hx, hy, -8.5))
     b.add('보드 마운트판 + 스탠드오프 일체 (3D프린트)', so, MAKE)
-    b.add('메인보드 Trigorilla Spe A (Kobra 보드 A, 치수 가정)', T * pcb, KOBRA, note='PCB 200x115 가정')
-    b.add('보드 커넥터/부품 (외형 근사)', T * comp, KOBRA)
+    b.add(f'메인보드 Trigorilla Spe A (Kobra 보드 A, {bw:.0f}x{bh:.0f} 사진 축척 추정)', T * pcb, KOBRA,
+          note='공개 3D 모델 없음. 커넥터 핀 피치로 사진 축척(0.145 mm/px)을 잡아 위치 재현. 오른쪽 위 구멍은 가정')
+    b.add('보드 커넥터·방열판·부품 (사진 기준 배치)', T * comp, KOBRA)
     b.add('보드 팬 80x80 24V (Kobra)', Pos(x0 + t, (y0 + y1) / 2, 75) * Rot(0, 90, 0) * lib.fan80(), KOBRA)
     bush = Pos(112, y0 - 1.5, 30) * Rot(90, 0, 0) * Cylinder(10.1, 3) + Pos(112, y0 + t / 2, 30) * Rot(90, 0, 0) * Cylinder(7.7, t)
     bush -= Pos(112, y0 + 2, 30) * Rot(90, 0, 0) * Cylinder(4, t + 10)
@@ -230,20 +237,24 @@ def base4(P, A, zc_min, zc_max):
         feet += cyl(12, C['foot_t'], cx_, cy_, zt - gt - C['foot_t']) - cyl(3.3, C['foot_t'] + 2, cx_, cy_, zt - gt - C['foot_t'] - 1)
     base.add('미끄럼 방지 발 x4 (TPU 3D프린트)', feet, MAKE)
     pl, pt, ph = C['psu']; py1 = P['enc_y'][0] - 8; py0 = py1 - pt   # 베이스판 뒤끝(인클로저 -6) 밖
-    psu = box(-pl / 2, pl / 2, py0, py1, zt, zt + ph)
-    psu -= box(pl / 2 - 20, pl / 2 + 1, py0 - 1, py1 + 1, zt + 10, zt + ph - 10)        # 단자 쪽 (오른쪽 끝, 근사)
-    base.add('Kobra PSU 24V 500W (재사용, 세워서 고정, 치수 가정)', psu, KOBRA, note='215x50x115 가정 - 실측 후 브래킷 수정. AC 220V')
+    psu = Pos(0, (py0 + py1) / 2, zt) * lib.kobra_psu()
+    base.add('Kobra PSU 24V 500W (재사용, 세워서 고정, 213.9x113x50)', psu, KOBRA,
+             note='치수 = Anycubic 스토어 Kobra 2 Max 전원 부품. 단자·팬 위치는 가정. AC 220V, 전압 스위치 확인')
     br = Part()
     for sx in (-1, 1):
         bx_ = sx * (pl / 2 - 40)
         br += box(bx_ - 12, bx_ + 12, py0 - 8, py1 + 1.5, zt, zt + 25) - box(bx_ - 13, bx_ + 13, py0, py1, zt - 1, zt + 26)
         br += box(bx_ - 12, bx_ + 12, py0 - 8, py0, zt, zt + 60)
     base.add('PSU 고정 브래킷 x2 (PETG 3D프린트, 바닥판에 M4)', br, MAKE)
-    cov = box(pl / 2 - 22, pl / 2 + 12, py0 - 6, py1 + 1.5, zt, zt + ph + 4) - box(pl / 2 - 22.01, pl / 2 + 0.01, py0, py1, zt - 1, zt + ph)
+    cov = box(pl / 2 - 22, pl / 2 + 12, py0 - 6, py1 + 1.5, zt, zt + ph + 4) - box(pl / 2 - 22.01, pl / 2 + 4, py0, py1, zt - 1, zt + ph)
     cov -= Pos(pl / 2 + 6, py0 - 6.5, zt + 45) * Rot(90, 0, 0) * Cylinder(5, 4)
     base.add('PSU 단자 커버 (PETG 3D프린트, AC 단자 감전 방지 - 필수)', cov, MAKE)
-    inlet = box(pl / 2 + 12, pl / 2 + 40, py0 + 2, py1 - 2, zt, zt + 50)
-    base.add('AC 인렛 + 스위치 + 퓨즈 박스 (Kobra 프레임에서 분해)', inlet, KOBRA, note='Kobra 원래 220V 인렛/스위치/퓨즈 그대로. 전압 선택 스위치 220V 확인')
+    ix = pl / 2 + 44
+    hold = box(ix - 30, ix + 30, py0 - 4, py0, zt, zt + 62) - box(ix - 27.5, ix + 27.5, py0 - 5, py0 + 1, zt + 15, zt + 47)
+    hold += box(ix - 30, ix + 30, py0 - 4, py1, zt, zt + 4)
+    base.add('AC 인렛 홀더 (PETG 3D프린트, 바닥판에 M4 x2)', hold, MAKE)
+    base.add('AC 인렛 + 스위치 + 퓨즈 모듈 (Kobra 프레임에서 분해)', Pos(ix, py0 - 2, zt + 31) * Rot(0, 0, 180) * lib.ac_inlet_box(), KOBRA,
+             note='Kobra 원래 220V 인렛/스위치/퓨즈. 전원 코드는 뒤로. 내부 AC 선은 PSU 단자 커버 안으로')
     return base, H
 
 
