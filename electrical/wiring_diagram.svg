@@ -6,7 +6,7 @@
   <rdf:RDF xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:cc="http://creativecommons.org/ns#" xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
    <cc:Work>
     <dc:type rdf:resource="http://purl.org/dc/dcmitype/StillImage"/>
-    <dc:date>2026-12-06T01:25:23.434581</dc:date>
+    <dc:date>2026-12-06T13:45:01.279294</dc:date>
     <dc:format>image/svg+xml</dc:format>
     <dc:creator>
      <cc:Agent>
@@ -40,7 +40,7 @@ Q 10.548 99.2304 10.548 105.8832
 L 10.548 174.6288 
 Q 10.548 181.2816 17.244 181.2816 
 z
-" clip-path="url(#pa1ca2129f8)" style="fill: #fdebd3; stroke: #e8892b; stroke-width: 1.6; stroke-linejoin: miter"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: #dbe8fb; stroke: #3b7dd8; stroke-width: 1.6; stroke-linejoin: miter"/>
    </g>
    <g id="patch_3">
     <path d="M 151.164 164.6496 
@@ -53,7 +53,7 @@ Q 144.468 115.8624 144.468 122.5152
 L 144.468 157.9968 
 Q 144.468 164.6496 151.164 164.6496 
 z
-" clip-path="url(#pa1ca2129f8)" style="fill: #fde2e2; stroke: #d64545; stroke-width: 1.6; stroke-linejoin: miter"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: #fde2e2; stroke: #d64545; stroke-width: 1.6; stroke-linejoin: miter"/>
    </g>
    <g id="patch_4">
     <path d="M 246.024 164.6496 
@@ -66,7 +66,7 @@ Q 239.328 115.8624 239.328 122.5152
 L 239.328 157.9968 
 Q 239.328 164.6496 246.024 164.6496 
 z
-" clip-path="url(#pa1ca2129f8)" style="fill: #fde2e2; stroke: #d64545; stroke-width: 1.6; stroke-linejoin: miter"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: #fde2e2; stroke: #d64545; stroke-width: 1.6; stroke-linejoin: miter"/>
    </g>
    <g id="patch_5">
     <path d="M 17.244 281.0736 
@@ -79,7 +79,7 @@ Q 10.548 210.1104 10.548 216.7632
 L 10.548 274.4208 
 Q 10.548 281.0736 17.244 281.0736 
 z
-" clip-path="url(#pa1ca2129f8)" style="fill: #f4f4f5; stroke: #98a2b3; stroke-width: 1.6; stroke-linejoin: miter"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: #f4f4f5; stroke: #98a2b3; stroke-width: 1.6; stroke-linejoin: miter"/>
    </g>
    <g id="patch_6">
     <path d="M 17.244 380.8656 
@@ -92,7 +92,7 @@ Q 10.548 309.9024 10.548 316.5552
 L 10.548 374.2128 
 Q 10.548 380.8656 17.244 380.8656 
 z
-" clip-path="url(#pa1ca2129f8)" style="fill: #f4f4f5; stroke: #98a2b3; stroke-width: 1.6; stroke-linejoin: miter"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: #f4f4f5; stroke: #98a2b3; stroke-width: 1.6; stroke-linejoin: miter"/>
    </g>
    <g id="patch_7">
     <path d="M 391.104 425.2176 
@@ -105,7 +105,7 @@ Q 384.408 143.5824 384.408 150.2352
 L 384.408 418.5648 
 Q 384.408 425.2176 391.104 425.2176 
 z
-" clip-path="url(#pa1ca2129f8)" style="fill: #eef0f3; stroke: #475467; stroke-width: 1.6; stroke-linejoin: miter"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: #eef0f3; stroke: #475467; stroke-width: 1.6; stroke-linejoin: miter"/>
    </g>
    <g id="patch_8">
     <path d="M 636.624 136.9296 
@@ -118,7 +118,7 @@ Q 629.928 43.7904 629.928 50.4432
 L 629.928 130.2768 
 Q 629.928 136.9296 636.624 136.9296 
 z
-" clip-path="url(#pa1ca2129f8)" style="fill: #dbe8fb; stroke: #3b7dd8; stroke-width: 1.6; stroke-linejoin: miter"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: #dbe8fb; stroke: #3b7dd8; stroke-width: 1.6; stroke-linejoin: miter"/>
    </g>
    <g id="patch_9">
     <path d="M 636.624 236.7216 
@@ -131,7 +131,7 @@ Q 629.928 154.6704 629.928 161.3232
 L 629.928 230.0688 
 Q 629.928 236.7216 636.624 236.7216 
 z
-" clip-path="url(#pa1ca2129f8)" style="fill: #dbe8fb; stroke: #3b7dd8; stroke-width: 1.6; stroke-linejoin: miter"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: #dbe8fb; stroke: #3b7dd8; stroke-width: 1.6; stroke-linejoin: miter"/>
    </g>
    <g id="patch_10">
     <path d="M 636.624 314.3376 
@@ -144,7 +144,7 @@ Q 629.928 248.9184 629.928 255.5712
 L 629.928 307.6848 
 Q 629.928 314.3376 636.624 314.3376 
 z
-" clip-path="url(#pa1ca2129f8)" style="fill: #dbe8fb; stroke: #3b7dd8; stroke-width: 1.6; stroke-linejoin: miter"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: #dbe8fb; stroke: #3b7dd8; stroke-width: 1.6; stroke-linejoin: miter"/>
    </g>
    <g id="patch_11">
     <path d="M 636.624 447.3936 
@@ -157,7 +157,7 @@ Q 629.928 326.5344 629.928 333.1872
 L 629.928 440.7408 
 Q 629.928 447.3936 636.624 447.3936 
 z
-" clip-path="url(#pa1ca2129f8)" style="fill: #dbe8fb; stroke: #3b7dd8; stroke-width: 1.6; stroke-linejoin: miter"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: #dbe8fb; stroke: #3b7dd8; stroke-width: 1.6; stroke-linejoin: miter"/>
    </g>
    <g id="patch_12">
     <path d="M 636.624 508.3776 
@@ -170,7 +170,7 @@ Q 629.928 459.5904 629.928 466.2432
 L 629.928 501.7248 
 Q 629.928 508.3776 636.624 508.3776 
 z
-" clip-path="url(#pa1ca2129f8)" style="fill: #dbe8fb; stroke: #3b7dd8; stroke-width: 1.6; stroke-linejoin: miter"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: #dbe8fb; stroke: #3b7dd8; stroke-width: 1.6; stroke-linejoin: miter"/>
    </g>
    <g id="patch_13">
     <path d="M 391.104 574.9056 
@@ -183,7 +183,7 @@ Q 384.408 448.5024 384.408 455.1552
 L 384.408 568.2528 
 Q 384.408 574.9056 391.104 574.9056 
 z
-" clip-path="url(#pa1ca2129f8)" style="fill: #f4f4f5; stroke-dasharray: 6.4,4.8; stroke-dashoffset: 0; stroke: #98a2b3; stroke-width: 1.6; stroke-linejoin: miter"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: #f4f4f5; stroke-dasharray: 6.4,4.8; stroke-dashoffset: 0; stroke: #98a2b3; stroke-width: 1.6; stroke-linejoin: miter"/>
    </g>
    <g id="patch_14">
     <path d="M 636.624 580.4496 
@@ -196,87 +196,87 @@ Q 629.928 515.0304 629.928 521.6832
 L 629.928 573.7968 
 Q 629.928 580.4496 636.624 580.4496 
 z
-" clip-path="url(#pa1ca2129f8)" style="fill: #fdebd3; stroke: #e8892b; stroke-width: 1.6; stroke-linejoin: miter"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: #fdebd3; stroke: #e8892b; stroke-width: 1.6; stroke-linejoin: miter"/>
    </g>
    <g id="line2d_1">
     <path d="M 124.38 140.256 
 L 146.7 140.256 
-" clip-path="url(#pa1ca2129f8)" style="fill: none; stroke: #c01048; stroke-width: 3; stroke-linecap: round"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: none; stroke: #c01048; stroke-width: 3; stroke-linecap: round"/>
    </g>
    <g id="line2d_2">
     <path d="M 219.24 140.256 
 L 241.56 140.256 
-" clip-path="url(#pa1ca2129f8)" style="fill: none; stroke: #c01048; stroke-width: 3; stroke-linecap: round"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: none; stroke: #c01048; stroke-width: 3; stroke-linecap: round"/>
    </g>
    <g id="line2d_3">
     <path d="M 336.42 140.256 
 L 364.32 140.256 
 L 364.32 240.048 
-" clip-path="url(#pa1ca2129f8)" style="fill: none; stroke: #c01048; stroke-width: 3; stroke-linecap: round"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: none; stroke: #c01048; stroke-width: 3; stroke-linecap: round"/>
    </g>
    <g id="line2d_4">
     <path d="M 364.32 240.048 
 L 386.64 240.048 
-" clip-path="url(#pa1ca2129f8)" style="fill: none; stroke: #c01048; stroke-width: 3; stroke-linecap: round"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: none; stroke: #c01048; stroke-width: 3; stroke-linecap: round"/>
    </g>
    <g id="line2d_5">
     <path d="M 124.38 334.296 
 L 375.48 334.296 
-" clip-path="url(#pa1ca2129f8)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: #667085; stroke-width: 1.5"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: none; stroke-dasharray: 6,4.5; stroke-dashoffset: 0; stroke: #667085; stroke-width: 1.5"/>
    </g>
    <g id="line2d_6">
     <path d="M 576.36 195.696 
 L 598.68 195.696 
 L 598.68 90.36 
 L 632.16 90.36 
-" clip-path="url(#pa1ca2129f8)" style="fill: none; stroke: #2f6fdb; stroke-width: 2.5; stroke-linecap: round"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: none; stroke: #2f6fdb; stroke-width: 2.5; stroke-linecap: round"/>
    </g>
    <g id="line2d_7">
     <path d="M 576.36 242.82 
 L 609.84 242.82 
 L 609.84 195.696 
 L 632.16 195.696 
-" clip-path="url(#pa1ca2129f8)" style="fill: none; stroke: #2f6fdb; stroke-width: 2.5; stroke-linecap: round"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: none; stroke: #2f6fdb; stroke-width: 2.5; stroke-linecap: round"/>
    </g>
    <g id="line2d_8">
     <path d="M 576.36 289.944 
 L 632.16 289.944 
-" clip-path="url(#pa1ca2129f8)" style="fill: none; stroke: #2f6fdb; stroke-width: 2.5; stroke-linecap: round"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: none; stroke: #2f6fdb; stroke-width: 2.5; stroke-linecap: round"/>
    </g>
    <g id="line2d_9">
     <path d="M 576.36 337.068 
 L 632.16 337.068 
-" clip-path="url(#pa1ca2129f8)" style="fill: none; stroke: #2f6fdb; stroke-width: 2.5; stroke-linecap: round"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: none; stroke: #2f6fdb; stroke-width: 2.5; stroke-linecap: round"/>
    </g>
    <g id="line2d_10">
     <path d="M 576.36 384.192 
 L 598.68 384.192 
 L 598.68 483.984 
 L 632.16 483.984 
-" clip-path="url(#pa1ca2129f8)" style="fill: none; stroke: #667085; stroke-width: 1.5; stroke-linecap: round"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: none; stroke: #667085; stroke-width: 1.5; stroke-linecap: round"/>
    </g>
    <g id="line2d_11">
     <path d="M 788.4 445.176 
 L 788.4 517.248 
-" clip-path="url(#pa1ca2129f8)" style="fill: none; stroke: #b54708; stroke-width: 2.5; stroke-linecap: round"/>
+" clip-path="url(#pc1b7673cc1)" style="fill: none; stroke: #b54708; stroke-width: 2.5; stroke-linecap: round"/>
    </g>
    <g id="text_1">
-    <text style="font-weight: 700; font-size: 15px; font-family: 'NanumGothic', 'Malgun Gothic'; text-anchor: start" x="12.78" y="30.288" transform="rotate(-0 12.78 30.288)">SCARA V2 배선도 (5절 링크 / 직렬 공통 · 보드 A 1장 = 4축 + 서보 그리퍼)</text>
+    <text style="font-weight: 700; font-size: 15px; font-family: 'NanumGothic', 'Malgun Gothic'; text-anchor: start" x="12.78" y="30.288" transform="rotate(-0 12.78 30.288)">SCARA V4 단독형 배선도 (5절 링크 / 직렬 공통 · 보드 A 1장 = 4축 + 서보 그리퍼)</text>
    </g>
    <g id="text_2">
     <text style="font-size: 9.5px; font-family: 'NanumGothic', 'Malgun Gothic'; text-anchor: start; fill: #667085" x="12.78" y="49.1728" transform="rotate(-0 12.78 49.1728)">파랑 = Kobra 2 Max · 주황 = 회사재고 · 빨강 = 추가 구매 · 회색 = 예비/벤치 · 직렬: X=J1 어깨, Y=J2 팔꿈치 · 핀 순서 실물 확인</text>
    </g>
    <g id="text_3">
-    <text style="font-weight: 700; font-size: 10.5px; font-family: 'NanumGothic', 'Malgun Gothic'; text-anchor: start" x="19.476" y="118.7184" transform="rotate(-0 19.476 118.7184)">DDR-240B-24</text>
+    <text style="font-weight: 700; font-size: 10.5px; font-family: 'NanumGothic', 'Malgun Gothic'; text-anchor: start" x="19.476" y="118.7184" transform="rotate(-0 19.476 118.7184)">Kobra PSU 24V</text>
    </g>
    <g id="text_4">
-    <text style="font-size: 8.8px; font-family: 'NanumGothic', 'Malgun Gothic'; text-anchor: start; fill: #344054" x="19.476" y="136.208" transform="rotate(-0 19.476 136.208)">회사재고 DC/DC</text>
+    <text style="font-size: 8.8px; font-family: 'NanumGothic', 'Malgun Gothic'; text-anchor: start; fill: #344054" x="19.476" y="136.208" transform="rotate(-0 19.476 136.208)">재사용 SMPS 500W</text>
    </g>
    <g id="text_5">
-    <text style="font-size: 8.8px; font-family: 'NanumGothic', 'Malgun Gothic'; text-anchor: start; fill: #344054" x="19.476" y="152.2856" transform="rotate(-0 19.476 152.2856)">AMR 배터리 7S → 24V 10A</text>
+    <text style="font-size: 8.8px; font-family: 'NanumGothic', 'Malgun Gothic'; text-anchor: start; fill: #344054" x="19.476" y="152.2856" transform="rotate(-0 19.476 152.2856)">AC 220V ← Kobra 인렛</text>
    </g>
    <g id="text_6">
-    <text style="font-size: 8.8px; font-family: 'NanumGothic', 'Malgun Gothic'; text-anchor: start; fill: #344054" x="19.476" y="168.3632" transform="rotate(-0 19.476 168.3632)">← 퓨즈 10A ← 배터리</text>
+    <text style="font-size: 8.8px; font-family: 'NanumGothic', 'Malgun Gothic'; text-anchor: start; fill: #344054" x="19.476" y="168.3632" transform="rotate(-0 19.476 168.3632)">스위치 + 퓨즈 (Kobra)</text>
    </g>
    <g id="text_7">
     <text style="font-weight: 700; font-size: 10.5px; font-family: 'NanumGothic', 'Malgun Gothic'; text-anchor: start" x="153.396" y="135.3504" transform="rotate(-0 153.396 135.3504)">퓨즈 5A</text>
@@ -294,13 +294,13 @@ L 788.4 517.248
     <text style="font-size: 9px; font-family: 'NanumGothic', 'Malgun Gothic'; fill: #c01048" transform="translate(375.984 191.952) rotate(-90)">24V 버스</text>
    </g>
    <g id="text_12">
-    <text style="font-weight: 700; font-size: 10.5px; font-family: 'NanumGothic', 'Malgun Gothic'; text-anchor: start" x="19.476" y="229.5984" transform="rotate(-0 19.476 229.5984)">Kobra SMPS</text>
+    <text style="font-weight: 700; font-size: 10.5px; font-family: 'NanumGothic', 'Malgun Gothic'; text-anchor: start" x="19.476" y="229.5984" transform="rotate(-0 19.476 229.5984)">DDR-240B-24 (회사재고)</text>
    </g>
    <g id="text_13">
-    <text style="font-size: 8.8px; font-family: 'NanumGothic', 'Malgun Gothic'; text-anchor: start; fill: #344054" x="19.476" y="247.088" transform="rotate(-0 19.476 247.088)">벤치 시험용 24V</text>
+    <text style="font-size: 8.8px; font-family: 'NanumGothic', 'Malgun Gothic'; text-anchor: start; fill: #344054" x="19.476" y="247.088" transform="rotate(-0 19.476 247.088)">나중 AMR 탑재 때만</text>
    </g>
    <g id="text_14">
-    <text style="font-size: 8.8px; font-family: 'NanumGothic', 'Malgun Gothic'; text-anchor: start; fill: #344054" x="19.476" y="263.1656" transform="rotate(-0 19.476 263.1656)">(AMR 탑재 시 미사용)</text>
+    <text style="font-size: 8.8px; font-family: 'NanumGothic', 'Malgun Gothic'; text-anchor: start; fill: #344054" x="19.476" y="263.1656" transform="rotate(-0 19.476 263.1656)">배터리 7S → 24V</text>
    </g>
    <g id="text_15">
     <text style="font-weight: 700; font-size: 10.5px; font-family: 'NanumGothic', 'Malgun Gothic'; text-anchor: start" x="19.476" y="329.3904" transform="rotate(-0 19.476 329.3904)">PC</text>
@@ -471,7 +471,7 @@ z
   </g>
  </g>
  <defs>
-  <clipPath id="pa1ca2129f8">
+  <clipPath id="pc1b7673cc1">
    <rect x="7.2" y="7.2" width="948.6" height="582.12"/>
   </clipPath>
  </defs>

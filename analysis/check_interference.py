@@ -106,7 +106,6 @@ def run(name, posef, grid, extra):
             act.append(f'   (스위치 작동) [{ba}] {a} <-> [{bb}] {b} : 최대 {v:.0f} mm3 @ {tag}'); continue
         print(f'   [{ba}] {a}  <->  [{bb}] {b} : 최대 {v:.0f} mm3 @ {tag} (자세 {cnt}+)')
     print('\n'.join(act) if act else '   (스위치 작동 접촉 없음)')
-    # 3) 집게 끝 vs AMR 상판, 자세 도달
     return found
 
 if __name__ == '__main__':
@@ -116,7 +115,7 @@ if __name__ == '__main__':
         A = F if name == 'fivebar' else S
         xs = np.arange(A['ws_x'][0], A['ws_x'][1] + 1, 20); ys = np.arange(A['ws_y'][0], A['ws_y'][1] + 1, 20)
         grid = [(float(x), float(y)) for x in xs for y in ys]
-        if 'tray' in A:                                  # V3 직렬: AMR 상판 오른쪽 내려놓는 자리
+        if 'tray' in A:                                  # 직렬: 로봇 오른쪽 옆 내려놓는 자리 (바닥판 위)
             tx0, tx1, ty0, ty1 = A['tray']
             grid += [(float(x), float(y)) for x in np.arange(tx0, tx1 + 1, 20) for y in np.arange(ty0, ty1 + 1, 20)]
         extra = [(0.0, 170.0)] if name == 'fivebar' else [(0.0, 190.0)]

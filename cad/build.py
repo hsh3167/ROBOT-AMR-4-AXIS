@@ -10,7 +10,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build123d import *
 import lib
 from lib import cyl, box, rbox, holes, STOCK, KOBRA, BUY, MAKE
-from params import COMMON as C, FIVEBAR as F, SERIAL as S
+from params import COMMON, AMR_LATER, FIVEBAR as F, SERIAL as S
+C = dict(COMMON, **AMR_LATER)   # V3 (AMR 탑재) 기준
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 TOOL_LEN = None

@@ -1,6 +1,6 @@
 """V4 저가형 직렬 SCARA (예산 5만 원 이하, 구조 부품 전부 3D프린트).
   python cad/build_v4.py      -> out/serial/ (STEP 조립체, 바디별 STL, bodies.json, bom.csv)
-V3와 같은 작업영역(AMR 앞 범퍼 밖 142 mm, 상판 오른쪽 내려놓는 자리)을 유지하면서
+V3와 같은 작업영역(로봇 앞쪽 x±150, y110~280 + 오른쪽 옆 내려놓는 자리)을 유지하면서. 단독형: 책상 위 설치 (AMR 없음)
   - 알루 가공품을 모두 PETG 프린트로 (링크는 속이 빈 박스 단면)
   - 관절축 = 회사재고 숄더볼트 Ø12 (고정) + 6001 2개 (회사재고 BGHK 홀더에서 분해), 로크너트 M10 (회사재고)
     볼트가 링크 무게(모멘트)를 받고, 모터는 링크 위 프린트 브래킷에 거꾸로 달려 토크만 전달
@@ -26,7 +26,10 @@ def params(A=None):
     P = dict(C); P.update(col_x=0.0, col_y=A['col_y'], front_y=A['deck_front'], enc_t=A['enc_t'])
     y1 = A['col_y'] - 24.0                                   # 인클로저 앞벽 바깥면 (컬럼 발 뒤)
     P['enc_y'] = (y1 - C['enc_d'], y1)
-    P['base_y'] = (min(y1 - C['enc_d'] - 6, -C['mount_y'] - C['amr_bolt_pitch'] / 2 - 18), A['base_front'])
+    P['base_y'] = (y1 - C['enc_d'] - 6, A['base_front'])
+    g0 = y1 - C['enc_d'] - C['gplate_back']
+    P['gplate_y'] = (g0, g0 + C['gplate'])                  # 바닥판 (Kobra 베드 알루판) y 범위
+    P['desk_z'] = -C['base_t'] - C['gplate_t'] - C['foot_t']   # 책상 윗면 z
     return P
 
 
@@ -111,6 +114,7 @@ def enclosure4(b, P):
     for i in range(7):
         shell -= box(x1 - t - 1, x1 + 1, y0 + 20 + i * 12, y0 + 26 + i * 12, 40, 120)
     shell += box(x0, x1, y0, y1, 0, 4) - box(x0 + 14, x1 - 14, y0 + 14, y1 - 14, -1, 5)
+    shell -= Pos(112, y0 + t / 2, 30) * Rot(90, 0, 0) * Cylinder(7.8, t + 2)      # 뒷벽: PSU 24V 입력선 구멍 (보드 마운트판 오른쪽 밖)
     b.add('전장 인클로저 본체 = 구조 프레임 (PETG 3D프린트, 벽 8 mm)', shell, MAKE, note='앞벽이 컬럼 발을 받침. 2~3분할 인쇄 후 볼트 결합')
     ex, ey = -60, y1 - 30
     lid = rbox(x0, x1, y0, y1, h, h + 3, 6) - cyl(11.2, 10, ex, ey, h - 2)
@@ -133,10 +137,9 @@ def enclosure4(b, P):
     b.add('메인보드 Trigorilla Spe A (Kobra 보드 A, 치수 가정)', T * pcb, KOBRA, note='PCB 200x115 가정')
     b.add('보드 커넥터/부품 (외형 근사)', T * comp, KOBRA)
     b.add('보드 팬 80x80 24V (Kobra)', Pos(x0 + t, (y0 + y1) / 2, 75) * Rot(0, 90, 0) * lib.fan80(), KOBRA)
-    dy = y1 - t - 24
-    b.add('DIN 레일 홀더 (3D프린트, DDR-240 클립용)', Pos(x1 - t, dy, 75) * Rot(0, 0, 90) * lib.din_rail(40), MAKE)
-    b.add('DC/DC DDR-240B-24 (회사재고, AMR 배터리 -> 24V)', Pos(x1 - t - 7.5, dy, 75) * Rot(0, 0, 90) * lib.ddr240(), STOCK)
-    b.add('인라인 퓨즈홀더 + 10A 퓨즈 (구매)', Pos(-60, y1 - t - 14, 75) * lib.fuse_holder(), BUY)
+    bush = Pos(112, y0 - 1.5, 30) * Rot(90, 0, 0) * Cylinder(10.1, 3) + Pos(112, y0 + t / 2, 30) * Rot(90, 0, 0) * Cylinder(7.7, t)
+    bush -= Pos(112, y0 + 2, 30) * Rot(90, 0, 0) * Cylinder(4, t + 10)
+    b.add('24V 입력 부싱 (TPU 3D프린트, 뒷벽, PSU 24V 선)', bush, MAKE)
     gl = Part()
     for gx, gy in glands:
         gl += cyl(10.1, 8, gx, gy, h + 3) + cyl(7.1, 10, gx, gy, h - 7)
@@ -166,10 +169,10 @@ def base4(P, A, zc_min, zc_max):
     H = P['col_h'] = zc_max + 70 + 4 + 17                     # 휠 판 윗면 + 스톱 여유 4 + 스토퍼 17
     x0, x1 = P['base_x']; y0, y1 = P['base_y']; t = P['base_t']
     plate = rbox(x0, x1, y0, y1, -t, 0, 8)
-    m8 = P['amr_bolt_pitch'] / 2
-    plate = holes(plate, [(sx * m8, -C['mount_y'] + sy * m8) for sx in (-1, 1) for sy in (-1, 1)], 9.0, -t, 0)
-    base.add('베이스판 / AMR 어댑터 (PETG 3D프린트 10t)', plate, MAKE,
-             note=f'{x1 - x0:.0f}x{y1 - y0:.0f}: 베드 {max(x1 - x0, y1 - y0):.0f} mm 이상이면 한 장, 작으면 2분할 + 겹침 이음. AMR M8 접시머리 x4')
+    gb = [(sx * 120, yy) for sx in (-1, 1) for yy in (y0 + 15, (y0 + y1) / 2, y1 - 15)]   # 바닥판 체결 M5 x6
+    plate = holes(plate, gb, 5.5, -t, 0)
+    base.add('베이스판 (PETG 3D프린트 10t)', plate, MAKE,
+             note=f'{x1 - x0:.0f}x{y1 - y0:.0f}: 베드 {max(x1 - x0, y1 - y0):.0f} mm 이상이면 한 장, 작으면 2분할 + 겹침 이음. 바닥판에 M5 x6 (너트 아래)')
     foot = box(-45, 45, P['enc_y'][1], cy + 10, 0, 60) - box(-20.2, 20.2, cy - 10.2, cy + 10.2, 10, 61)
     base.add('컬럼 발 (PETG 3D프린트, 인클로저 앞벽과 볼트 체결)', foot, MAKE, note='프로파일은 옆에서 M5 볼트 + Kobra T너트 x4로 고정, 발은 베이스판에 M5 x4')
     prof = box(-20, 20, cy - 10, cy + 10, 10, H)
@@ -200,16 +203,33 @@ def base4(P, A, zc_min, zc_max):
     ls0, ls1 = cz + 12.5, H - 15
     base.add(f'T8x8 리드스크루 (Kobra, {ls1 - ls0:.0f}mm로 절단, 윗끝 자유)', cyl(4, ls1 - ls0, zx, zy, ls0), KOBRA)
     enclosure4(base, P)
-    # AMR 뒤 균형추: Kobra 베드 알루판 3t 430x430 2장을 반으로 잘라 4겹 (215x430x12, 약 3 kg). AMR 상판 뒤쪽 (AMR y -295..-80)
-    cy0 = -C['mount_y'] - 300.0; cy1 = cy0 + 215.0
-    cwp = box(-215, 215, cy0, cy1, -C['base_t'], -C['base_t'] + 12)
-    cwp = holes(cwp, [(sx * 190, cy0 + 20 + k * 175) for sx in (-1, 1) for k in (0, 1)], 6.6, -C['base_t'], 3)
-    base.add('AMR 뒤 균형추: Kobra 베드 알루판 3t 반으로 잘라 4겹 (215x430x12, 약 3 kg)', cwp, KOBRA,
-             note='팔을 앞으로 뻗었을 때 AMR 뒤 캐스터 들림 방지. M6 x4로 상판에 고정 (상판 구멍 위치는 AMR 도면 확인)')
-    clamp = Part()
+    # 단독형 바닥판: Kobra 베드 알루판 3t 430x430 1장 (재사용, 약 1.5 kg) = 넓은 발판 + 밸러스트. 뒤쪽에 Kobra PSU를 세워 고정
+    gy0, gy1 = P['gplate_y']; gt = C['gplate_t']; zt = -t
+    gp = box(-C['gplate'] / 2, C['gplate'] / 2, gy0, gy1, zt - gt, zt)
+    gp = holes(gp, gb, 5.5, zt - gt - 1, zt + 1)
+    corners = [(sx * 195, yy) for sx in (-1, 1) for yy in (gy0 + 20, gy1 - 20)]
+    gp = holes(gp, corners, 6.5, zt - gt - 1, zt + 1)
+    base.add('바닥판: Kobra 베드 알루판 3t 430x430 (재사용, 1장)', gp, KOBRA,
+             note='넘어짐 방지용 넓은 발판 + 밸러스트. 원래 베드 구멍 그대로, 베이스판 M5 x6만 추가 드릴. 모서리 Ø6.5 x4 = 책상 고정용 (선택)')
+    feet = Part()
+    for cx_, cy_ in corners:
+        feet += cyl(12, C['foot_t'], cx_, cy_, zt - gt - C['foot_t']) - cyl(3.3, C['foot_t'] + 2, cx_, cy_, zt - gt - C['foot_t'] - 1)
+    base.add('미끄럼 방지 발 x4 (TPU 3D프린트)', feet, MAKE)
+    pl, pt, ph = C['psu']; py1 = P['enc_y'][0] - 8; py0 = py1 - pt   # 베이스판 뒤끝(인클로저 -6) 밖
+    psu = box(-pl / 2, pl / 2, py0, py1, zt, zt + ph)
+    psu -= box(pl / 2 - 20, pl / 2 + 1, py0 - 1, py1 + 1, zt + 10, zt + ph - 10)        # 단자 쪽 (오른쪽 끝, 근사)
+    base.add('Kobra PSU 24V 500W (재사용, 세워서 고정, 치수 가정)', psu, KOBRA, note='215x50x115 가정 - 실측 후 브래킷 수정. AC 220V')
+    br = Part()
     for sx in (-1, 1):
-        clamp += box(sx * 190 - 12, sx * 190 + 12, cy0 + 5, cy1 - 5, 2, 8)
-    base.add('균형추 누름 바 x2 (PETG 3D프린트)', clamp, MAKE)
+        bx_ = sx * (pl / 2 - 40)
+        br += box(bx_ - 12, bx_ + 12, py0 - 8, py1 + 1.5, zt, zt + 25) - box(bx_ - 13, bx_ + 13, py0, py1, zt - 1, zt + 26)
+        br += box(bx_ - 12, bx_ + 12, py0 - 8, py0, zt, zt + 60)
+    base.add('PSU 고정 브래킷 x2 (PETG 3D프린트, 바닥판에 M4)', br, MAKE)
+    cov = box(pl / 2 - 22, pl / 2 + 12, py0 - 6, py1 + 1.5, zt, zt + ph + 4) - box(pl / 2 - 22.01, pl / 2 + 0.01, py0, py1, zt - 1, zt + ph)
+    cov -= Pos(pl / 2 + 6, py0 - 6.5, zt + 45) * Rot(90, 0, 0) * Cylinder(5, 4)
+    base.add('PSU 단자 커버 (PETG 3D프린트, AC 단자 감전 방지 - 필수)', cov, MAKE)
+    inlet = box(pl / 2 + 12, pl / 2 + 40, py0 + 2, py1 - 2, zt, zt + 50)
+    base.add('AC 인렛 + 스위치 + 퓨즈 박스 (Kobra 프레임에서 분해)', inlet, KOBRA, note='Kobra 원래 220V 인렛/스위치/퓨즈 그대로. 전압 선택 스위치 220V 확인')
     return base, H
 
 

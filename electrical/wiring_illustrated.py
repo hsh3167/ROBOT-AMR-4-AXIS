@@ -52,7 +52,7 @@ ax.text(3, 173.2, '5절 링크 / 직렬 SCARA 공통. 보드 1장(Trigorilla Spe
         fontsize=10.5, va='top', color='#424a53')
 
 # ---------- zones ----------
-zone(120, 90, 157, 76, '① 전장 인클로저 (AMR 상판, 로봇 뒤)', '#f6f8fa')
+zone(120, 90, 157, 76, '① 전장 인클로저 (로봇 뒤, 책상 위 단독형)', '#f6f8fa')
 zone(3, 90, 112, 76, '② Z 캐리지 (위아래로 움직임)', '#eef6ff')
 zone(3, 3, 112, 82, '④ 끝단 (손목 + 그리퍼)', '#fbefff')
 zone(120, 3, 70, 82, '③ 컬럼', '#fff8e6')
@@ -80,30 +80,30 @@ wire([pFan, (pFan[0], 158.2), (166, 158.2)], C['g'], lw=1.6)
 # ---------- power chain ----------
 # battery (outside enclosure)
 ax.add_patch(FancyBboxPatch((226, 168), 48, 10, boxstyle='round,pad=0,rounding_size=1', fc='#2d333b', ec='#24292f', zorder=3))
-ax.text(250, 174.8, 'AMR 배터리 7S Li-ion', color='white', fontsize=10, ha='center', fontweight='bold', zorder=4)
-ax.text(250, 171, '24V 공칭 (21~29.4V)', color='#d0d7de', fontsize=8.6, ha='center', zorder=4)
+ax.text(250, 174.8, 'AC 220V 콘센트', color='white', fontsize=10, ha='center', fontweight='bold', zorder=4)
+ax.text(250, 171, 'Kobra 순정 전원 코드', color='#d0d7de', fontsize=8.6, ha='center', zorder=4)
 # fuse
 ax.add_patch(Rectangle((236, 152), 14, 5, fc='#f6f8fa', ec='#57606a', lw=1.2, zorder=3))
 ax.add_patch(Rectangle((239, 153.2), 8, 2.6, fc='#fff1c2', ec='#9a6700', zorder=3))
-ax.text(252, 154.5, '퓨즈 10A 지연형\n+ 홀더 (구매)', fontsize=8.6, va='center', zorder=5)
+ax.text(252, 154.5, 'Kobra AC 인렛\n+ 스위치 + 퓨즈', fontsize=8.6, va='center', zorder=5)
 # DDR-240B-24
 ax.add_patch(Rectangle((232, 124), 22, 22, fc='#c9ced4', ec='#424a53', lw=1.4, zorder=3))
 for i in range(4):
     ax.add_patch(Rectangle((234 + i * 4.8, 142.5), 3.2, 2.4, fc='#2da44e', ec='#1a7f37', zorder=4))
     ax.add_patch(Rectangle((234 + i * 4.8, 125.2), 3.2, 2.4, fc='#2da44e', ec='#1a7f37', zorder=4))
-ax.text(243, 137.5, 'MEAN WELL', fontsize=8, ha='center', fontweight='bold', zorder=5)
-ax.text(243, 133.8, 'DDR-240B-24', fontsize=8.6, ha='center', fontweight='bold', zorder=5)
-ax.text(243, 130.4, 'IN 16.8~33.6V\nOUT 24V 10A', fontsize=7, ha='center', va='center', zorder=5)
-ax.text(256, 137, 'DC/DC\n(회사재고)\n프린트 DIN 홀더', fontsize=8.6, va='center', zorder=5)
+ax.text(243, 137.5, 'Kobra PSU', fontsize=8, ha='center', fontweight='bold', zorder=5)
+ax.text(243, 133.8, '24V 500W', fontsize=8.6, ha='center', fontweight='bold', zorder=5)
+ax.text(243, 130.4, 'AC 220V\nOUT 24V 21A', fontsize=7, ha='center', va='center', zorder=5)
+ax.text(256, 137, 'SMPS (재사용)\n인클로저 뒤\n단자 커버 필수', fontsize=8.6, va='center', zorder=5)
 # E-stop
 ax.add_patch(Rectangle((236, 101), 14, 14, fc='#ffd33d', ec='#9a6700', lw=1.2, zorder=3))
 ax.add_patch(Circle((243, 108), 5.0, fc='#cf222e', ec='#82071e', lw=1.5, zorder=4))
 ax.add_patch(Circle((243, 108), 3.2, fc='#e5534b', ec='none', zorder=4))
 ax.text(252, 108, '비상정지\n버섯 NC\n(뚜껑, 구매)', fontsize=8.6, va='center', zorder=5)
 # power wires
-wire([(243, 168), (243, 157)], C['p'], 'AWG18 2심', (231, 162.5), fs=8)
+wire([(243, 168), (243, 157)], C['p'], 'AC', (231, 162.5), fs=8)
 wire([(243, 152), (243, 146)], C['p'])
-wire([(243, 124), (243, 115)], C['p'], '24V', (230.5, 119.5), fs=8)
+wire([(243, 124), (243, 115)], C['p'], '24V AWG18', (229, 119.5), fs=8)
 wire([(236, 108), (226, 108), (226, 160), (pPow[0], 160), pPow], C['p'], '24V → POWER (+/−)', (205, 160), fs=9)
 ax.text(203, 156.6, '순정 MOSFET 보드 없이 직결, 극성 확인', fontsize=8, color=C['p'], ha='center', zorder=6)
 

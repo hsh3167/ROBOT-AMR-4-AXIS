@@ -1,14 +1,19 @@
-# SCARA V4 저가형: 직렬 / 5절 링크 2가지, 구조 전부 3D프린트 (구매 직렬 39,500원 · 5절 47,200원), Kobra 2 Max 재활용 + 회사재고, AMR 탑재
+# SCARA V4 저가형: 직렬 / 5절 링크 2가지, 구조 전부 3D프린트 (구매 직렬 35,500원 · 5절 43,200원), Kobra 2 Max 재활용 + 회사재고, 책상 위 단독형
 
 작성: 2026-12-06 · 상태: **V4 저가형 상세 설계 (간섭 0건 검증), 실측 전** · 예산 50,000원 이하
-검토 문서: `analysis/design_review_v4.md` (처짐 개선·AMR 넘어짐 포함) · 조립·출력 점검: `analysis/assembly_review_v4.md` · BOM: `bom/SCARA_V4_BOM.xlsx`
-- 끝 처짐 (200 g): 직렬 0.51 mm, 5절 0.77 mm (보수적). AMR은 앞으로 넘어지지 않음 (감속 6 m/s² 이상 필요). 뒤 캐스터 들림 방지용 Kobra 베드판 균형추 3 kg 포함.
+검토 문서: `analysis/design_review_v4.md` (처짐 개선·책상 위 넘어짐 포함) · 조립·출력 점검: `analysis/assembly_review_v4.md` · BOM: `bom/SCARA_V4_BOM.xlsx`
+- **단독형 (2026-12-06)**: AMR 없이 책상 위에 둡니다. AMR 탑재는 나중에 다시 검토하며, 그때 쓸 자료(넘어짐 계산, AMR 모델 축소 스크립트)는 `_amr_later/`에 남겨 두었습니다.
+  - 바닥판 = Kobra 베드 알루판 3t 430 × 430 1장 (재사용). 베이스판을 M5 × 6으로 고정하고, 모서리에 TPU 발 4개. 넓은 발판 겸 밸러스트입니다.
+  - 전원 = Kobra PSU 24V 500W (재사용, 바닥판 뒤쪽에 세워서 고정, 단자 커버 프린트) → 비상정지 → 보드. AMR 배터리용 DC/DC·인라인 퓨즈는 뺐습니다 (Kobra AC 인렛 박스에 퓨즈 있음).
+  - 넘어짐: 관절 범위 전체, Z 최고, 물건 1 kg에서도 팔 가속 11 m/s² 이상이어야 넘어짐 (실제 팔 가속 1 m/s² 미만). 바닥판 없이 베이스판만이면 0.7~1.3 m/s²에서 넘어질 수 있어 바닥판이 필수입니다 (`analysis/stability_standalone.py`).
+  - 집게 끝 높이: 책상 위 19~119 mm.
+- 끝 처짐 (200 g): 직렬 0.51 mm, 5절 0.77 mm (보수적).
 - 직렬 SCARA는 V4 저가형입니다 (링크·허브·브래킷·베이스·인클로저 PETG 3D프린트, 관절축 = 회사재고 숄더볼트 Ø12 + 6001 2개, Z = Kobra 프로파일 + V휠).
 - 5절 링크도 V4 저가형입니다 (같은 관절 모듈, 두 모터는 공용 브리지 브래킷에 거꾸로, 팔꿈치·끝단은 힌지핀 Ø6 + 626).
 - 다시 생성: `python3 cad/build_v4.py` (5절+직렬) → `python3 analysis/check_interference.py fivebar` / `serial` → `python3 bom/make_bom_v4.py` → `python3 sim/build_sim.py`
 - **웹 시뮬레이션**: https://hsh3167.github.io/ROBOT-AMR-4-AXIS/ (설치 없이 브라우저에서 바로 열림)
 - 공개 저장소 버전: 제조사 STEP 원본(`cad/vendor/`), 회사 재고 보유 수량, 라이선스가 불분명한 부품 사진은 뺐습니다. 각 폴더의 README 참고.
-- V3 (알루 외주가공, 약 74만 원)는 PC의 `_v3_old/`에 있습니다. 아래는 V3 때 작성한 설명이며 작업영역·링크 길이·배선은 V4도 같습니다.
+- V3 (알루 외주가공, 약 74만 원)는 PC의 `_v3_old/`에 있습니다. 아래는 V3 때 작성한 설명이며 작업영역·링크 길이·배선은 V4도 같습니다. **AMR 장착·AMR 배터리 전원 부분은 V4 단독형에는 해당하지 않습니다.**
 
 ---
 
@@ -24,9 +29,9 @@ V2는 PC의 `_v2_old/`에 있습니다.
   - 위쪽 탭: **① 5절 링크 병렬 SCARA**, **② 직렬 SCARA**, **비교표**. 오른쪽 위 **🌙 다크모드** 버튼 (선택이 저장됨).
   - **부품 클릭**: 3D에서 부품을 누르면 이름, 출처(회사재고/Kobra/구매/제작), 소속, 수량, 외형 크기, 비고를 보여 주고 같은 품목을 모두 강조합니다. "이 부품만 보기 / 숨기기 / 모두 보이기", Esc = 해제. 오른쪽 부품 목록 줄을 눌러도 됩니다.
   - **단면 보기**: 패널의 "단면 켜기" → X/Y/Z 평면, 위치 슬라이더, ⇄(남기는 쪽 바꾸기), J1 축 / J2 축 / Z 컬럼 / 끝단 바로가기, "정면에서 보기". 잘린 면은 부품 색을 어둡게 칠해 보여 줍니다.
-  - 빈 바닥을 클릭하면 끝단이 그 위치로 갑니다. "픽앤플레이스 데모": AMR 앞 받침대에서 집어 (직렬) 상판 오른쪽 자리에 / (5절) 받침대 다른 곳에 내려놓습니다.
-  - 빨간 점선 = AMR 앞 범퍼(y 338), 회색 점선 = 상판 앞 가장자리(y 300), 회색 상자 = 예시 받침대(상판과 같은 높이).
-- **3D 모델 (홈자세 조립체, 단위 mm, 원점 = 로봇 원점: AMR 상판 중심에서 앞으로 200 mm)**
+  - 빈 바닥을 클릭하면 끝단이 그 위치로 갑니다. "픽앤플레이스 데모": 로봇 앞 책상에서 집어 (직렬) 오른쪽 옆 바닥판 위 자리에 / (5절) 앞쪽 다른 곳에 내려놓습니다.
+  - (V4 단독형) 나무색 판 = 책상. AMR은 표시하지 않습니다.
+- **3D 모델 (홈자세 조립체, 단위 mm, 원점 = 로봇 원점: 베이스판 윗면, J1 축)**
   - `out/fivebar/fivebar_scara_assembly.step`, `out/serial/serial_scara_assembly.step`
   - 부품별 STL: `out/<버전>/stl/`, 부품표: `out/<버전>/bom.csv`, BOM 엑셀: `bom/SCARA_V3_BOM.xlsx`
 - **배선도**: `electrical/wiring_diagram.png` / `.svg` (실물 사진판은 `electrical/img/README.md`대로 사진을 받은 뒤 `wiring_illustrated.py`로 생성)
@@ -85,7 +90,7 @@ V2는 PC의 `_v2_old/`에 있습니다.
 | `analysis/design_review_v2.md` | V2 검증 보고 (발견 문제 20건과 수정) |
 | `bom/` | BOM 엑셀 (`make_bom.py`로 재생성) |
 | `cad/kinematics.py` | 5절/직렬 역기구학 |
-| `cad/amr_reduce.py` | AMR GLB를 시뮬레이션용으로 줄임 → `out/amr_lite.*` |
+| `_amr_later/` | 나중 AMR 탑재 검토 자료: V4 AMR 넘어짐 계산(`amr_tipover.py`), AMR GLB 축소 스크립트, 축소 모델 |
 | `cad/vendor/` | 제조사 STEP (공개 저장소에는 없음, 직접 받기: `cad/vendor/README.md`) |
 | `sim/build_sim.py`, `sim/template.html` | 시뮬레이션 생성 |
 | `electrical/` | 배선 설계, 배선도(`wiring_diagram.py`로 재생성), 핀 설정 초안 |
@@ -95,7 +100,6 @@ V2는 PC의 `_v2_old/`에 있습니다.
 ```
 pip install build123d numpy trimesh fast_simplification python-fcl manifold3d
 python cad/build.py                                   # 약 10초
-python cad/amr_reduce.py ..\amr_project\cad-output\amr_current.glb out   # AMR 바뀔 때만
 python sim/build_sim.py                               # sim/index.html
 python analysis/check_interference.py                 # 간섭 검사 (약 1분)
 ```
@@ -105,7 +109,7 @@ python analysis/check_interference.py                 # 간섭 검사 (약 1분)
 - Trigorilla Spe A PCB 외형과 구멍 위치.
 - 35kg 서보 모델과 치수(현재 40.5 × 20 × 38 mm 표준 크기 가정), 신호를 파트팬 출력에서 낼 수 있는지.
 - 5절 힌지핀 절단 길이, E-CON 리본 실제 길이.
-- AMR 배터리 분기 위치와 AMR 비상정지 연동.
+- Kobra PSU 외형 치수(215 × 50 × 115 가정)와 단자 위치 → PSU 브래킷·단자 커버 수정. AC 전압 선택 스위치 220V 확인.
 
 ## 이전 버전
 - V1 전체는 `scara_v1_package.zip`에 있습니다.
