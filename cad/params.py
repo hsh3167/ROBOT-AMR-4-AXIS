@@ -54,10 +54,12 @@ SERIAL4 = dict(
     stops_1=(16.0, 233.0), stop_r=35.0, home_1=218.4,
     home_2=-159.0,                                 # J2 원점 스위치 위치각 (링크1 위, 팔꿈치 기준 반경 52)
     deck_t=15.0, deck_front=40.0, base_front=80.0, enc_t=8.0,
-    l1_z=(20.0, 57.0), l1_w=40.0, l1_wall=4.0,     # 링크1 PETG 박스 40 x 37, 벽 4
-    l2_z=(78.0, 114.0), l2_w=34.0, l2_wall=3.0,    # 링크2 PETG 박스 34 x 36, 벽 3 (링크1 위)
+    l1_z=(20.0, 57.0), l1_w=40.0, l1_wall=6.0,     # 링크1 PETG 박스 40 x 37, 벽 6 (처짐 개선: 4 -> 6)
+    l2_z=(78.0, 114.0), l2_w=34.0, l2_wall=4.0,    # 링크2 PETG 박스 34 x 36, 벽 4 (링크1 위, 처짐 개선: 3 -> 4)
     bolt_L=(35.0, 35.0),                           # 회사재고 숄더볼트 12x35 두 개 (12x30 두 개는 예비)
     zscrew=(32.0, -52.0), j1_post=(0.0, -50.0), j2_post_r=80.0, wheel_z=(-8.0, 58.0),
+    l1_deep=(6.0, 65.0, 30.0),    # 처짐 개선: 링크1 x 65~L1-30 구간은 아래로 z6까지 (허브·스위치·팔꿈치 제외)
+    l2_deep=(62.0, 72.0, 45.0),   # 처짐 개선: 링크2 x 72~L2-45 구간은 아래로 z62까지 (J2 원점 스위치 반경 52 밖)
 )
 SERIAL = SERIAL4
 
@@ -67,7 +69,8 @@ SERIAL = SERIAL4
 FIVEBAR_V3 = FIVEBAR
 FIVEBAR4 = dict(FIVEBAR_V3)
 FIVEBAR4.update(col_x=0.0, col_y=-100.0, front_y=45.0, deck_t=15.0, deck_front=45.0, base_front=80.0, enc_t=8.0,
-    prox_z=(20.0, 48.0), prox_w=38.0, prox_wall=4.0,
-    distL_z=(51.0, 69.0), distR_z=(72.0, 90.0), dist_w=30.0, dist_wall=3.0,
+    prox_z=(20.0, 48.0), prox_w=44.0, prox_wall=6.0, prox_deep=(12.0, 68.0, 20.0),   # 처짐 개선: 허브·스위치 밖(68~L1-20)은 아래로 z12까지 깊게 (z6이면 최저 Z에서 인클로저 뚜껑에 닿음)
+    distL_z=(51.0, 69.0), distR_z=(72.0, 90.0), dist_w=30.0, dist_wall=4.0,
+    dist_tall=(90.0, 110.0, 18.0, 50.0),   # 처짐 개선: 팔꿈치 쪽(18~L2-50)은 위로 높게 (L 90, R 110까지). 끝단 50 mm는 두 원위 링크가 겹치므로 낮게
     bolt_L=(35.0, 35.0), zscrew=(32.0, -67.0), post=(0.0, -32.0), wheel_z=(-8.0, 58.0))
 FIVEBAR = FIVEBAR4

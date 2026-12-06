@@ -1,7 +1,8 @@
 # SCARA V4 저가형: 직렬 / 5절 링크 2가지, 구조 전부 3D프린트 (구매 직렬 39,500원 · 5절 47,200원), Kobra 2 Max 재활용 + 회사재고, AMR 탑재
 
 작성: 2026-12-06 · 상태: **V4 저가형 상세 설계 (간섭 0건 검증), 실측 전** · 예산 50,000원 이하
-검토 문서: `analysis/design_review_v4.md` · BOM: `bom/SCARA_V4_BOM.xlsx`
+검토 문서: `analysis/design_review_v4.md` (처짐 개선·AMR 넘어짐 포함) · 조립·출력 점검: `analysis/assembly_review_v4.md` · BOM: `bom/SCARA_V4_BOM.xlsx`
+- 끝 처짐 (200 g): 직렬 0.51 mm, 5절 0.77 mm (보수적). AMR은 앞으로 넘어지지 않음 (감속 6 m/s² 이상 필요). 뒤 캐스터 들림 방지용 Kobra 베드판 균형추 3 kg 포함.
 - 직렬 SCARA는 V4 저가형입니다 (링크·허브·브래킷·베이스·인클로저 PETG 3D프린트, 관절축 = 회사재고 숄더볼트 Ø12 + 6001 2개, Z = Kobra 프로파일 + V휠).
 - 5절 링크도 V4 저가형입니다 (같은 관절 모듈, 두 모터는 공용 브리지 브래킷에 거꾸로, 팔꿈치·끝단은 힌지핀 Ø6 + 626).
 - 다시 생성: `python3 cad/build_v4.py` (5절+직렬) → `python3 analysis/check_interference.py fivebar` / `serial` → `python3 bom/make_bom_v4.py` → `python3 sim/build_sim.py`

@@ -1,67 +1,101 @@
-"""V4 저가형 직렬 (PETG 프린트 박스 링크) 정적 처짐 추정. 보 이론 + 관절 기울기 가정.
-실행: python analysis/deflection_v4.py"""
+"""V4 저가형 (PETG 프린트 박스 링크) 정적 끝 처짐 추정 - 직렬 / 5절.
+보 이론(구간별 단면, 단위하중법 수치 적분) + 비틀림. 관절 베어링 기울기는 따로 (아래 메모).
+실행: python analysis/deflection_v4.py   (처짐 개선 전 단면과 비교 출력)"""
 import math, os, sys
+import numpy as np
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'cad'))
-from params import SERIAL4 as S
+from params import SERIAL4 as S, FIVEBAR4 as F
 g = 9.81
+E_PETG, G_PETG = 1800.0, 650.0          # MPa (벽 위주 출력, 길이 방향 레이어)
+TIP = 0.309 + 0.04 + 0.065 + 0.12        # 손목모터 + U브래킷 + 서보 + 그리퍼 (kg)
+
+
 def I_box(w, h, t): return (w * h ** 3 - (w - 2 * t) * (h - 2 * t) ** 3) / 12
 def J_box(w, h, t): A = (w - t) * (h - t); return 4 * A * A * t / (2 * ((w - t) + (h - t)))
-def cant(P, M, L, EI): return P * L ** 3 / (3 * EI) + M * L ** 2 / (2 * EI), P * L ** 2 / (2 * EI) + M * L / EI
 
-def run(E, G, tag, pay=0.2):
+
+class Beam:
+    """외팔보 (x=0 고정). segs = [(x0, x1, w, h, t)], 단면 밖 구간은 앞 구간 연장"""
+    def __init__(self, L, segs, n=2000):
+        self.x = np.linspace(0, L, n); self.L = L
+        sec = lambda x: next(((w, h, t) for x0, x1, w, h, t in segs if x0 <= x <= x1), segs[-1][2:])
+        self.I = np.array([I_box(*sec(v)) for v in self.x]); self.J = np.array([J_box(*sec(v)) for v in self.x])
+        self.EI = E_PETG * self.I; self.GJ = G_PETG * self.J
+
+    def tip(self, P, Mt=0.0, q=0.0):
+        """끝 하중 P (N), 끝 모멘트 Mt (N·mm), 자중 q (N/mm) -> (끝 처짐 mm, 끝 기울기 rad)"""
+        L, x = self.L, self.x
+        M = P * (L - x) + Mt + q * (L - x) ** 2 / 2
+        return np.trapezoid(M * (L - x) / self.EI, x), np.trapezoid(M / self.EI, x)
+
+    def twist(self, T):
+        return np.trapezoid(T / self.GJ, self.x)
+
+
+# ---------------------------------------------------------------- 직렬
+def serial_beams(old):
     L1, L2 = S['L1'], S['L2']
-    h1 = S['l1_z'][1] - S['l1_z'][0]; h2 = S['l2_z'][1] - S['l2_z'][0]
-    EI1 = E * I_box(S['l1_w'], h1, S['l1_wall']); EI2 = E * I_box(S['l2_w'], h2, S['l2_wall'])
-    GJ1 = G * J_box(S['l1_w'], h1, S['l1_wall'])
-    tip = 0.309 + 0.04 + 0.065 + 0.12 + pay           # 손목모터 + U브래킷 + 서보 + 그리퍼 + 페이로드
-    m2, elbow = 0.12, 0.309 + 0.072 + 0.04 + 0.01 + 0.04
-    d2, _ = cant(tip * g, 0, L2, EI2); d2 += m2 * g * L2 ** 3 / (8 * EI2)
-    P1 = (elbow + m2 + tip) * g; M1 = m2 * g * L2 / 2 + tip * g * L2
-    d1, th1 = cant(P1, M1, L1, EI1)
-    T = m2 * g * L2 / 2 + tip * g * L2
-    tw = T * L1 / GJ1 * L2
-    print(f'[{tag}] E={E} MPa, 페이로드 {pay*1000:.0f} g')
-    print(f'  링크1 {S["l1_w"]:.0f}x{h1:.0f} 벽{S["l1_wall"]:.0f}, 링크2 {S["l2_w"]:.0f}x{h2:.0f} 벽{S["l2_wall"]:.0f}')
-    print(f'  끝 처짐 (팔 일직선): 링크1 {d1:.2f} + 링크1 기울기 x L2 {th1 * L2:.2f} + 링크2 {d2:.2f} = {d1 + th1 * L2 + d2:.2f} mm')
-    print(f'  링크1 비틀림 (링크2 옆 90도) -> 끝 처짐 {tw:.2f} mm')
-    M_j1 = (elbow * L1 + m2 * (L1 + L2 / 2) + tip * (L1 + L2) + 0.17 * L1 / 2) * g / 1000
-    print(f'  J1 숄더볼트 굽힘 모멘트 최대 약 {M_j1:.2f} Nm -> Ø12 강 응력 {M_j1 * 1000 / (math.pi * 12 ** 3 / 32):.0f} MPa (여유 큼)')
-    print(f'  6001 간격 15 mm -> 베어링 반력 약 {M_j1 * 1000 / 15:.0f} N (6001 정격 정하중 2.4 kN)')
-
-run(1800, 650, 'PETG 프린트 (벽 위주, 내부 채움 없음 가정)')
-run(1800, 650, 'PETG, 페이로드 500 g', 0.5)
-print('\n관절 기울기: 프린트 허브의 베어링 압입 틈새가 0.02 mm면 기울기 1.3 mrad -> 끝 350 mm에서 약 0.5 mm/관절.')
-print('-> 베어링 구멍은 시험편으로 압입 치수를 맞추고, 필요하면 록타이트 641 같은 고정제나 순간접착제로 고정.')
-print('Z 휠 4개: 편심너트 예압이 약하면 캐리지가 기울어 끝에서 0.5~1 mm 처질 수 있음. 휠 간격 66 mm.')
-print('PETG는 오래 하중을 받으면 크리프가 있어, 정지 중에는 팔을 접어 두는 것을 권장.')
+    w1, (a0, a1), t1 = S['l1_w'], S['l1_z'], S['l1_wall']
+    w2, (b0, b1), t2 = S['l2_w'], S['l2_z'], S['l2_wall']
+    s1 = [(0, L1, w1, a1 - a0, 4.0)]; s2 = [(0, L2, w2, b1 - b0, 3.0)]      # 개선 전: 벽 4 / 3, 깊은 구간 없음
+    if not old:
+        dz, x0, xe = S['l1_deep']; s1 = [(0, x0, w1, a1 - a0, t1), (x0, L1 - xe, w1, a1 - dz, t1), (L1 - xe, L1, w1, a1 - a0, t1)]
+        dz, x0, xe = S['l2_deep']; s2 = [(0, x0, w2, b1 - b0, t2), (x0, L2 - xe, w2, b1 - dz, t2), (L2 - xe, L2, w2, b1 - b0, t2)]
+    return Beam(L1, s1), Beam(L2, s2)
 
 
-# ---------------------------------------------------------------- 5절 V4
-from params import FIVEBAR4 as F
+def serial(pay, old=False):
+    B1, B2 = serial_beams(old)
+    L1, L2 = S['L1'], S['L2']
+    m1, m2 = (0.17, 0.12) if old else (0.22, 0.16)          # 팔 부분 질량 (STL 부피 x PETG, 허브 제외)
+    elbow = 0.309 + 0.072 + 0.055 + 0.04
+    Pt = (TIP + pay) * g
+    d2, th2 = B2.tip(Pt, q=m2 * g / L2)
+    P1 = Pt + m2 * g + elbow * g; M1 = Pt * L2 + m2 * g * L2 / 2
+    d1, th1 = B1.tip(P1, M1, q=m1 * g / L1)
+    tw = B1.twist(M1) * L2                       # 링크2가 링크1과 직각일 때 링크1 비틀림
+    return dict(link1=d1, slope=th1 * L2, link2=d2, straight=d1 + th1 * L2 + d2, twist=tw)
 
-def run_fivebar(E, G, tag, pay=0.2):
-    """5절: 끝 하중을 두 체인이 나눠 받음 (대칭 자세, 각 체인 = 근위 외팔보 + 원위 외팔보, 팔꿈치 핀은 626 2개로 굽힘 전달).
-    보수적으로 한 체인이 60% 를 받는다고 가정."""
+
+# ---------------------------------------------------------------- 5절
+def fivebar_beams(old):
     L1, L2 = F['L1'], F['L2']
-    hp = F['prox_z'][1] - F['prox_z'][0]; hd = F['distL_z'][1] - F['distL_z'][0]
-    EIp = E * I_box(F['prox_w'], hp, F['prox_wall']); EId = E * I_box(F['dist_w'], hd, F['dist_wall'])
-    GJp = G * J_box(F['prox_w'], hp, F['prox_wall'])
-    tip = 0.309 + 0.04 + 0.065 + 0.12 + pay
-    md = 0.09                                          # 원위 링크 1개 (PETG 박스 230 mm)
-    share = 0.6
-    W = share * tip * 9.81
-    dd, thd = cant(W, 0, L2, EId); dd += md * 9.81 * L2 ** 3 / (8 * EId)
-    Pp = W + md * 9.81; Mp = 0.0                        # 팔꿈치 핀은 수직 하중만 전달한다고 보면 근위는 끝하중만
-    dp, thp = cant(Pp, Mp, L1, EIp)
-    # 원위 링크가 근위 링크 끝에서 굽힘을 받으면 근위 링크는 비틀림 (원위가 근위와 직각일 때 최악)
-    T = W * L2 + md * 9.81 * L2 / 2
-    tw = T * L1 / GJp * L2
-    print(f'[5절 {tag}] E={E} MPa, 페이로드 {pay*1000:.0f} g, 한 체인 {share*100:.0f}% 부담')
-    print(f'  근위 {F["prox_w"]:.0f}x{hp:.0f} 벽{F["prox_wall"]:.0f}, 원위 {F["dist_w"]:.0f}x{hd:.0f} 벽{F["dist_wall"]:.0f}')
-    print(f'  끝 처짐: 원위 {dd:.2f} + 근위 {dp:.2f} + 근위 비틀림 x L2 {tw:.2f} = {dd + dp + tw:.2f} mm (보수적: 실제는 두 체인이 서로 받쳐 더 작음)')
-    Mb = (2 * W / share * 0.5 * 0.5 * (L1 + L2) + md * 9.81 * L1 + 0.15 * 9.81 * L1 / 2) / 1000
-    print(f'  관절 숄더볼트 굽힘 모멘트 약 {Mb:.2f} Nm -> {Mb * 1000 / (math.pi * 12 ** 3 / 32):.0f} MPa')
+    (z0, z1) = F['prox_z']; (d0, d1) = F['distL_z']
+    if old:
+        return Beam(L1, [(0, L1, 38.0, z1 - z0, 4.0)]), Beam(L2, [(0, L2, F['dist_w'], d1 - d0, 3.0)])
+    w, t = F['prox_w'], F['prox_wall']; dz, x0, xe = F['prox_deep']
+    P = Beam(L1, [(0, x0, w, z1 - z0, t), (x0, L1 - xe, w, z1 - dz, t), (L1 - xe, L1, w, z1 - z0, t)])
+    tl, tr, x0, xe = F['dist_tall']; wd, td = F['dist_w'], F['dist_wall']
+    h_tall = min(tl - d0, tr - F['distR_z'][0])            # L/R 중 낮은 쪽 (보수적)
+    D = Beam(L2, [(0, x0, wd, d1 - d0, td), (x0, L2 - xe, wd, h_tall, td), (L2 - xe, L2, wd, d1 - d0, td)])
+    return P, D
+
+
+def fivebar(pay, old=False, share=0.6):
+    """끝 하중을 두 체인이 나눔. 보수적으로 한 체인이 60% 부담. 팔꿈치 핀(626 2개)은 굽힘을 전달."""
+    Pb, Db = fivebar_beams(old)
+    L1, L2 = F['L1'], F['L2']
+    md = 0.09 if old else 0.14
+    W = share * (TIP + pay) * g
+    dd, thd = Db.tip(W, q=md * g / L2)
+    Pp = W + md * g
+    dp, thp = Pb.tip(Pp, q=(0.15 if old else 0.2) * g / L1)
+    T = W * L2 + md * g * L2 / 2
+    tw = Pb.twist(T) * L2                       # 원위 링크가 근위와 직각일 때 근위 비틀림 (최악)
+    return dict(distal=dd, prox=dp + thp * L2 * 0, twist=tw, total=dd + dp + tw)
+
 
 if __name__ == '__main__':
-    run_fivebar(1800, 650, 'PETG', 0.2)
-    run_fivebar(1800, 650, 'PETG', 0.5)
+    print('PETG E=%.0f MPa, G=%.0f MPa. 관절 베어링 틈새에 의한 기울기는 별도 (아래).' % (E_PETG, G_PETG))
+    for pay in (0.2, 0.5):
+        o, n = serial(pay, True), serial(pay)
+        print(f'\n[직렬, 페이로드 {pay*1000:.0f} g]')
+        print(f'  개선 전: 링크1 {o["link1"]:.2f} + 링크1 기울기xL2 {o["slope"]:.2f} + 링크2 {o["link2"]:.2f} = {o["straight"]:.2f} mm, 링크1 비틀림 {o["twist"]:.2f} mm')
+        print(f'  개선 후: 링크1 {n["link1"]:.2f} + 링크1 기울기xL2 {n["slope"]:.2f} + 링크2 {n["link2"]:.2f} = {n["straight"]:.2f} mm, 링크1 비틀림 {n["twist"]:.2f} mm')
+    for pay in (0.2, 0.5):
+        o, n = fivebar(pay, True), fivebar(pay)
+        print(f'\n[5절, 페이로드 {pay*1000:.0f} g, 한 체인 60% 부담 (보수적)]')
+        print(f'  개선 전: 원위 {o["distal"]:.2f} + 근위 {o["prox"]:.2f} + 근위 비틀림 {o["twist"]:.2f} = {o["total"]:.2f} mm')
+        print(f'  개선 후: 원위 {n["distal"]:.2f} + 근위 {n["prox"]:.2f} + 근위 비틀림 {n["twist"]:.2f} = {n["total"]:.2f} mm')
+    print('\n관절 기울기: 프린트 허브 베어링 압입 틈새 0.02 mm -> 기울기 약 1.3 mrad -> 끝에서 관절당 약 0.5 mm.')
+    print('  -> 압입 치수는 시험편으로 맞추고 록타이트 641(또는 순간접착제)로 고정하면 거의 0.')

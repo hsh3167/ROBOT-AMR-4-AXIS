@@ -212,14 +212,14 @@ const RF = buildRobot('fivebar');
   RF.jointRows = (s,S) => { const [a,b]=RF.jdeg(s); return [
     ['J1 좌 모터 qA', a.toFixed(1)+'°', `${A.lim_A[0]}~${A.lim_A[1]}°`, a<A.lim_A[0]||a>A.lim_A[1]],
     ['J2 우 모터 qB', b.toFixed(1)+'°', `${A.lim_B[0]}~${A.lim_B[1]}°`, b<A.lim_B[0]||b>A.lim_B[1]]]; };
-  RF.torque = (s,pay,acc) => { const L1m=L1/1000, mL1=0.15*L1/170, mL2=0.09*L2/230;
+  RF.torque = (s,pay,acc) => { const L1m=L1/1000, mL1=0.24*L1/170, mL2=0.14*L2/230;
     const Ip=MASS.rotor+mL1*L1m*L1m/3+mL2/2*L1m*L1m, mt=tipMass(pay)+mL2;
     const Jm=s.J.map(r=>r.map(v=>v/1000)), Ji=inv2(Jm); let wA=0,wB=0;
     for (let i=0;i<36;i++){ const th=i*Math.PI/36, ax=acc*Math.cos(th), ay=acc*Math.sin(th);
       const qa=Ji[0][0]*ax+Ji[0][1]*ay, qb=Ji[1][0]*ax+Ji[1][1]*ay;
       wA=Math.max(wA,Math.abs(Jm[0][0]*mt*ax+Jm[1][0]*mt*ay+Ip*qa)); wB=Math.max(wB,Math.abs(Jm[0][1]*mt*ax+Jm[1][1]*mt*ay+Ip*qb)); }
     return [['J1 필요 Nm',wA],['J2 필요 Nm',wB]]; };
-  RF.massNote = `가정 질량 (V4): 근위 링크 ${(150*L1/170).toFixed(0)} g (PETG 박스 + 허브 + 6001 2개), 원위 링크 ${(90*L2/230).toFixed(0)} g (PETG 박스), 끝단 = 손목모터 309 g + 브래킷 40 g + 35kg 서보 65 g + 그리퍼 80 g + 페이로드 (어댑터보드는 캐리지로 이동).`;
+  RF.massNote = `가정 질량 (V4): 근위 링크 ${(240*L1/170).toFixed(0)} g (PETG 박스 벽 6, 깊은 단면 + 허브 + 6001 2개), 원위 링크 ${(140*L2/230).toFixed(0)} g (PETG 박스 벽 4, 팔꿈치 쪽 높은 단면), 끝단 = 손목모터 309 g + 브래킷 40 g + 35kg 서보 65 g + 그리퍼 80 g + 페이로드 (어댑터보드는 캐리지로 이동).`;
 }
 // ---------- 직렬 ----------
 const RS = buildRobot('serial');
@@ -241,7 +241,7 @@ const RS = buildRobot('serial');
     ['J1 어깨 q1', a.toFixed(1)+'°', `${A.lim_1[0]}~${A.lim_1[1]}°`, a<A.lim_1[0]||a>A.lim_1[1]],
     ['J2 팔꿈치 q2', b.toFixed(1)+'°', `${A.lim_2[0]}~${A.lim_2[1]}°`, b<A.lim_2[0]||b>A.lim_2[1]],
     ['컬럼과 최소 간격', s.colClear.toFixed(0)+' mm', '0 이상', s.colClear<0]]; };
-  RS.torque = (s,pay,acc) => { const L1m=L1/1000, L2m=L2/1000, m1=0.17*L1/175, m2=0.12*L2/175;
+  RS.torque = (s,pay,acc) => { const L1m=L1/1000, L2m=L2/1000, m1=0.30*L1/175, m2=0.24*L2/175;
     const me = MASS.motor + 2*MASS.brg6001 + 0.095, mt=tipMass(pay), c2=Math.cos(s.q2), Jr=MASS.rotor;
     const M11=Jr*2+m1*L1m*L1m/3+me*L1m*L1m+m2*(L1m*L1m+L2m*L2m/3+L1m*L2m*c2)+mt*(L1m*L1m+L2m*L2m+2*L1m*L2m*c2);
     const M12=m2*(L2m*L2m/3+L1m*L2m*c2/2)+mt*(L2m*L2m+L1m*L2m*c2), M22=Jr+m2*L2m*L2m/3+mt*L2m*L2m;
@@ -250,7 +250,7 @@ const RS = buildRobot('serial');
       const a1=Ji[0][0]*ax+Ji[0][1]*ay, a2=Ji[1][0]*ax+Ji[1][1]*ay;
       w1=Math.max(w1,Math.abs(M11*a1+M12*a2)); w2=Math.max(w2,Math.abs(M12*a1+M22*a2)); }
     return [['J1 필요 Nm',w1],['J2 필요 Nm',w2]]; };
-  RS.massNote = `가정 질량 (V4): 링크1 ${(170*L1/175).toFixed(0)} g (PETG 박스, 허브 일체), 링크2 ${(120*L2/175).toFixed(0)} g, 팔꿈치 = 모터 309 g + 6001 2개 72 g + 숄더볼트·너트 55 g + 모터 브래킷 40 g, 끝단 = 손목모터 309 g + 35kg 서보 65 g + 그리퍼 120 g + 페이로드.`;
+  RS.massNote = `가정 질량 (V4): 링크1 ${(300*L1/175).toFixed(0)} g (PETG 박스 벽 6, 깊은 단면, 허브 일체), 링크2 ${(240*L2/175).toFixed(0)} g (벽 4, 깊은 단면), 팔꿈치 = 모터 309 g + 6001 2개 72 g + 숄더볼트·너트 55 g + 모터 브래킷 40 g, 끝단 = 손목모터 309 g + 35kg 서보 65 g + 그리퍼 120 g + 페이로드.`;
 }
 addWsPoints(RF); addWsPoints(RS);
 const ROB = { fivebar:RF, serial:RS };
@@ -348,7 +348,7 @@ function showCompare(){
     <tr><td>구매 비용 (예산 5만 원)</td><td><b>47,200원</b> (V4, 3D프린트 0원으로 계산)</td><td><b>39,500원</b> (V4, 3D프린트 0원으로 계산)</td></tr>
     <tr><td>모델 부품 수 (재고 / Kobra / 구매 / 제작)</td><td>${cnt(F,'회사재고')} / ${cnt(F,'Kobra')} / ${cnt(F,'구매')} / ${cnt(F,'제작')}</td><td>${cnt(Sm,'회사재고')} / ${cnt(Sm,'Kobra')} / ${cnt(Sm,'구매')} / ${cnt(Sm,'제작')}</td></tr>
     <tr><td>장점</td><td>움직이는 쪽에 XY 모터가 없어 가속 여유가 큼. 두 팔이 끝점을 함께 잡음</td><td>작업영역이 넓고 부품이 적음. 상판 오른쪽에 내려놓기 가능. 예산 5만 원 안</td></tr>
-    <tr><td>단점</td><td>작업영역이 앞쪽 직사각형으로 제한되어 집은 물건을 AMR 위에 내려놓을 수 없음. 수동 핀 관절 3개, 626 구매. PETG 끝 처짐 약 1~2 mm (보수적 계산 1.8 mm, 200 g)</td><td>팔꿈치 모터(약 0.48 kg)를 J1 모터가 계속 돌려야 해서 가속이 낮음. PETG 링크라 끝단 처짐 약 0.8 mm (200 g)</td></tr>
+    <tr><td>단점</td><td>작업영역이 앞쪽 직사각형으로 제한되어 집은 물건을 AMR 위에 내려놓을 수 없음. 수동 핀 관절 3개, 626 구매. PETG 끝 처짐 약 0.8 mm (보수적 계산, 200 g)</td><td>팔꿈치 모터(약 0.48 kg)를 J1 모터가 계속 돌려야 해서 가속이 낮음. PETG 링크라 끝단 처짐 약 0.5 mm (200 g)</td></tr>
     </table>
     <div style="display:flex;gap:32px;max-width:960px;margin-top:18px"><div style="flex:1"><h2>① 5절 링크 부품 목록</h2>${bomHTML(F)}</div><div style="flex:1"><h2>② 직렬 부품 목록</h2>${bomHTML(Sm)}</div></div>
     <p class="note">계산은 이 페이지의 준정적 모델과 가정 질량 기준입니다. 모터 토크를 실측하면 다시 봐야 합니다.</p>`;
