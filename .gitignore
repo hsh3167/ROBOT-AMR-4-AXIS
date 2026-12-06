@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+*.zip
+cad/vendor/*.stp
+cad/vendor/*.STEP
+cad/vendor/*.step
+*.xlsx.bak
