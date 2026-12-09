@@ -54,6 +54,28 @@ for pay in (0.2, 0.5):
     n = D.serial(pay); f = D.fivebar(pay)
     P(f'  페이로드 {pay * 1000:.0f} g: 직렬 {n["straight"]:.2f} mm (비틀림 {n["twist"]:.2f}), 5절 (보수적) {f["total"]:.2f} mm')
 
+# V5.5 병합 전 검토 (사용자 2026-12-10 "강도 너무 약한 곳 있는지"): 팔 무게가 모이는 곳
+P()
+P('== V5.5 검토: 팔 모멘트가 지나가는 곳 (직렬, 팔을 앞으로 다 편 자세, 질량은 mass_props 값) ==')
+m_l1, r_l1, m_l2, r_l2, m_tool, r_tool, pay, off = 0.706, 0.142, 1.652, 0.341, 0.804, 0.350, 0.5, 0.085
+M_j1 = g * (m_l1 * r_l1 + m_l2 * r_l2 + m_tool * r_tool + pay * r_tool)
+M_w = M_j1 + g * (m_l1 + m_l2 + m_tool + pay) * off
+P(f'  J1 축 굽힘 모멘트 {M_j1:.1f} N·m (페이로드 500 g), Z 휠 줄 기준 {M_w:.1f} N·m. 동적 (가감속·충격) 2배로 봄')
+Fb = M_j1 / 0.015
+P(f'  J1 6001 두 개 (중심 간격 15): 반경 하중 {Fb:.0f} N -> 프린트 허브 구멍 면압 {Fb / (28 * 8):.1f} MPa (동적 {2 * Fb / (28 * 8):.1f}). PETG 압축 항복 약 55 -> 여유. 장기 크리프 때문에 압입은 0.05 정도 억지로')
+def _sec(rects):
+    A = sum(w * h for w, h, y0 in rects); yc = sum(w * h * (y0 + h / 2) for w, h, y0 in rects) / A
+    I = sum(w * h ** 3 / 12 + w * h * (y0 + h / 2 - yc) ** 2 for w, h, y0 in rects)
+    return I / max(max(abs(y0 - yc), abs(y0 + h - yc)) for w, h, y0 in rects)
+Fw = M_w / 0.066                              # 휠 위아래 간격 66
+Mr = Fw * 58                                  # 위 휠 (z 58) -> 판 뿌리 (z 0)
+for nm, rc in (('V5.4 (리브 4x14, 길이 12 x2)', [(84, 10, 0), (4, 12, 10), (4, 12, 10)]), ('V5.5 (바깥 두 쪽 x 21~42 를 뒤로 6 두껍게 10 -> 16)', [(84, 10, 0), (42, 6, 10), (4, 6, 16), (4, 6, 16)])):
+    Z = _sec(rc); sg = Mr / Z
+    P(f'  Z 휠 판 뿌리 (캐리지 판과 L 이음) {nm}: 위 휠 줄 힘 {Fw:.0f} N, 굽힘 {sg:.1f} MPa (동적 {2 * sg:.1f}) -> 안전율 레이어 안쪽 {S_IN / 2 / sg:.1f} / 레이어 사이 {S_X / 2 / sg:.1f}')
+P('  -> V5.5 에서 휠 판 바깥 두 쪽을 두껍게 함 (가운데는 J1 모터 기둥 발판, 리브를 키우면 J1 원점 스위치와 겹침). L 자를 옆으로 눕혀 출력하면 이 응력은 레이어 안쪽 방향')
+P(f'  컬럼 발: 프로파일이 발 안에 50 mm 꽂힘 -> 모멘트 {2 * M_w:.0f} N·m 일 때 면압 {2 * M_w * 1000 / (50 ** 2 / 6 * 40):.1f} MPa (여유)')
+P('  T8 너트 자리: 캐리지 판의 Ø4.2 여유 구멍과 가운데 구멍 사이 살 0.9 mm (깊이 15). 너트 플랜지가 판 아랫면 전체로 받으므로 하중 경로 아님 (그대로 둠)')
+
 txt = '\n'.join(out)
 print(txt)
 open(os.path.join(HERE, 'strength_v5_result.txt'), 'w', encoding='utf-8').write(txt + '\n')

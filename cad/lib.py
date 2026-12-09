@@ -23,6 +23,55 @@ def box(x0, x1, y0, y1, z0, z1):
     return Pos(x0, y0, z0) * Box(x1 - x0, y1 - y0, z1 - z0, align=(Align.MIN, Align.MIN, Align.MIN))
 
 
+def sbox(x0, x1, y0, y1, z0, z1, r=3, r_top=None):
+    """V5.4 프린트형 블록: 세로 모서리 R r + 윗면 모서리 R r_top (기본 r/2). 바닥 모서리는 그대로 (베드 면)"""
+    b = rbox(x0, x1, y0, y1, z0, z1, r)
+    rt = r / 2 if r_top is None else r_top
+    if rt > 0:
+        try:
+            b = fillet(b.edges().group_by(Axis.Z)[-1], rt)
+        except Exception:
+            pass
+    return b
+
+
+def pface(pts, radii=0):
+    """2D 다각형 (x, y) + 꼭짓점별 R (프린트 부품 단면: 안쪽 모서리 R = 응력 집중 완화, 바깥 R = 금속판 같은 날 모서리 제거)"""
+    f = make_face(Polyline(*pts, close=True))
+    rr = list(radii) if isinstance(radii, (list, tuple)) else [radii] * len(pts)
+    for r in sorted(set(x for x in rr if x > 0)):
+        tg = [Vector(pts[i][0], pts[i][1], 0) for i, x in enumerate(rr) if x == r]
+        vs = [v for v in f.vertices() if any((Vector(v.X, v.Y, v.Z) - q).length < 1e-6 for q in tg)]
+        if vs:
+            f = fillet(vs, r)
+    return f
+
+
+def xz_prism(pts, radii, y0, y1):
+    """XZ 단면 (점 = (x, z)) 을 y0..y1 로 밀어낸 형상"""
+    return Pos(0, y1, 0) * extrude(Plane.XZ * pface(pts, radii), y1 - y0)
+
+
+def yz_prism(pts, radii, x0, x1):
+    """YZ 단면 (점 = (y, z)) 을 x0..x1 로 밀어낸 형상"""
+    return Pos(x0, 0, 0) * extrude(Plane.YZ * pface(pts, radii), x1 - x0)
+
+
+def xy_prism(pts, radii, z0, z1):
+    """XY 단면 (점 = (x, y)) 을 z0..z1 로 밀어낸 형상"""
+    return Pos(0, 0, z0) * extrude(pface(pts, radii), z1 - z0)
+
+
+def gusset_x(x0, x1, y0, y1, z0, h, toward=1):
+    """삼각 리브 (x 방향 폭 x0..x1): 벽 면 y=y0 에서 높이 h, y1 에서 0. 바닥 z0. toward 는 사용 안 함 (y0/y1 순서로 방향)"""
+    return yz_prism([(y0, z0), (y1, z0), (y0, z0 + h)], 0, x0, x1)
+
+
+def gusset_y(y0, y1, x0, x1, z0, h):
+    """삼각 리브 (y 방향 폭 y0..y1): 벽 면 x=x0 에서 높이 h, x1 에서 0"""
+    return xz_prism([(x0, z0), (x1, z0), (x0, z0 + h)], 0, y0, y1)
+
+
 def holes(shape, pts, d, z0, z1):
     for x, y in pts:
         shape = shape - cyl(d / 2, z1 - z0 + 2, x, y, z0 - 1)
@@ -82,6 +131,25 @@ def nema(size=42.0, L=34.0, shaft_L=22.0, shaft_d=5.0, pilot_d=22.0, hole_pitch=
 def nema17_kobra():
     """Kobra 2 Max Z/X 모터 (42-34급, Ø5 축) - 몸체 길이 34 (분해 자료). 공식 교체품은 40 (TBD 실측)"""
     return nema(42.0, 34.0)
+
+
+# ---------------------------------------------------------------- Kobra 바닥 발 (V5.4)
+KFOOT = dict(d=30.0, h=12.0, rub_d=26.0, rub_h=2.0, screw=4, screw_L=10)
+# 가정 (실물 확인 전): 원통 Ø30 x 12 (플라스틱 몸통 10 + 고무 바닥 2), 윗면 가운데 M4 암나사 깊이 8.
+# 사용자 2026-12-09: TPU 프린터가 없어 TPU 발 대신 Kobra 원래 바닥 발을 씀. 사진·치수 요청함.
+
+
+def kobra_foot():
+    """Kobra 2 Max 바닥 발 (가정 치수). 원점 = 윗면 중심 (바닥판 아랫면에 닿는 면), 몸통은 -z"""
+    k = KFOOT
+    body = cyl(k['d'] / 2, k['h'] - k['rub_h'], z=-(k['h'] - k['rub_h']))
+    try:
+        body = fillet(body.edges().group_by(Axis.Z)[0], 1.5)
+    except Exception:
+        pass
+    body -= cyl(k['screw'] / 2 * 0.85, 8.5, z=-8)                         # M4 암나사 (금속 인서트 가정)
+    rub = cyl(k['rub_d'] / 2, k['rub_h'], z=-k['h'])
+    return body + rub
 
 
 # ---------------------------------------------------------------- 서보 그리퍼
@@ -382,9 +450,65 @@ def hinge_pin(L, ring=True):
     return p + cyl(4, 0.8, z=-L + 2) if ring else p
 
 
+def ball_bearing(d, D, B):
+    """V5.4 상세 깊은 홈 볼베어링 (ZZ): 외륜·내륜 (모따기 0.3), 양쪽 실드 0.3 오목. 원점 = 바닥 중심"""
+    w = (D - d) / 2
+    ro_in = D / 2 - w * 0.19; ri_out = d / 2 + w * 0.27          # 미스미 B6001ZZ STEP 실측: 실드 Ø16.3~Ø24.9, 측면에서 0.44 들어감
+    A = (Align.CENTER, Align.CENTER, Align.MIN)
+    outer = Cylinder(D / 2, B, align=A) - Pos(0, 0, -1) * Cylinder(ro_in, B + 2, align=A)
+    inner = Cylinder(ri_out, B, align=A) - Pos(0, 0, -1) * Cylinder(d / 2, B + 2, align=A)
+    try:
+        outer = chamfer(outer.edges().filter_by(GeomType.CIRCLE).filter_by(lambda e: abs(e.radius - D / 2) < 1e-3), 0.3)
+        inner = chamfer(inner.edges().filter_by(GeomType.CIRCLE).filter_by(lambda e: abs(e.radius - d / 2) < 1e-3), 0.3)
+    except Exception:
+        pass
+    rc = 0.44 * B / 8
+    shield = Pos(0, 0, rc) * (Cylinder(ro_in + 0.01, B - 2 * rc, align=A) - Pos(0, 0, -1) * Cylinder(ri_out - 0.01, B, align=A))
+    return outer + inner + shield
+
+
+MISUMI_DIR = os.path.join(VENDOR, 'misumi')
+
+
+def washer_m10():
+    """미스미 C-WSSA20-10-2 (외경 20 / 내경 10 / 두께 2, 모서리 R0.5). 원점 = 바닥 중심. PC 에 STEP 이 있으면 그것"""
+    w = cyl(10, 2) - cyl(5, 3, z=-0.5)
+    try:
+        w = fillet(w.edges().filter_by(GeomType.CIRCLE).filter_by(lambda e: abs(e.radius - 10) < 1e-3), 0.5)
+    except Exception:
+        pass
+    return misumi_or('C-WSSA20-10-2', w)
+
+
+def misumi_or(code, fallback):
+    """V5.4: 미스미에서 받은 STEP (cad/vendor/misumi/<형번>.step, 공개 저장소 제외) 이 있으면 그것을 씀 (축대칭 부품만:
+    가장 짧은 축 = 회전축으로 보고 바닥 중심 원점에 맞춤). 없으면 fallback (상세 파라메트릭 모델)."""
+    for ext in ('.step', '.stp', '.STEP', '.STP'):
+        p = os.path.join(MISUMI_DIR, code + ext)
+        if os.path.exists(p):
+            try:
+                s = _step_any(p)
+                bb = s.bounding_box(); ext_ = [bb.size.X, bb.size.Y, bb.size.Z]
+                ax = ext_.index(min(ext_))
+                if ax == 0:
+                    s = Rot(0, 90, 0) * s
+                elif ax == 1:
+                    s = Rot(90, 0, 0) * s
+                bb = s.bounding_box()
+                return Pos(-bb.center().X, -bb.center().Y, -bb.min.Z) * s
+            except Exception:
+                break
+    return fallback
+
+
+@lru_cache(None)
+def _step_any(path):
+    return import_step(path)
+
+
 def bearing_625():
-    """625ZZ (Ø5 x Ø16 x 5, Kobra 여분 V휠에서 분해). 원점 = 바닥 중심"""
-    return cyl(8, 5) - cyl(2.5, 7, z=-1)
+    """625ZZ (Ø5 x Ø16 x 5, Kobra 여분 V휠에서 분해). 원점 = 바닥 중심 (V5.4 상세)"""
+    return ball_bearing(5, 16, 5)
 
 
 def m5_pin_bolt(L, nut=True):
