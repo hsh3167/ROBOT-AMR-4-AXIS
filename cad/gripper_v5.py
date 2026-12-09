@@ -77,8 +77,9 @@ def finger(side):
     f = Pos(0, -10, 0) * extrude(Plane.XZ * make_face(prof), -20)
     gus = Pos(0, -10, 0) * extrude(Plane.XZ * make_face(Polyline((-26, Z_ROOT[0] + 3), (-15, Z_ROOT[0] + 3), (-15, Z_ROOT[0] - 14), (-26, Z_ROOT[0]), close=True)), -20)
     j = root + tenon + f + gus
-    for x in (-21.0, -9.0):                               # M3x16 x2: 뿌리 아래에서 랙 인서트로 (머리 묻힘 3)
-        j -= cyl(1.7, 20, x, 20.0, Z_ROOT[0] - 1) + cyl(3.1, 3.01, x, 20.0, Z_ROOT[0] - 0.01)
+    for x in (-21.0, -9.0):                               # V5.5: M3x20 x2 (구매 길이 통일): 뿌리 아래 보스 Ø9 x4 를 달고 머리를 그 속에 (끝 위치는 M3x16 때와 같음)
+        j += cyl(4.5, 4.01, x, 20.0, Z_ROOT[0] - 4)
+        j -= cyl(1.7, 24, x, 20.0, Z_ROOT[0] - 5) + cyl(3.1, 3.01, x, 20.0, Z_ROOT[0] - 4.01)
     return j if side == 'L' else Rot(0, 0, 180) * j
 
 
@@ -164,10 +165,10 @@ def gripper_v5():
     for side in ('L', 'R'):
         jb = 'jaw' + side
         for x in (-21.0, -9.0):
-            q = (x, 20.0, Z_ROOT[0] + 3) if side == 'L' else (-x, -20.0, Z_ROOT[0] + 3)
-            FAST.append((3, 16, q, (0, 0, 1), f'집게 {side} -> 랙 {side}', KOBRA, 'sh', None, 'insert', jb))
+            q = (x, 20.0, Z_ROOT[0] - 1) if side == 'L' else (-x, -20.0, Z_ROOT[0] - 1)
+            FAST.append((3, 20, q, (0, 0, 1), f'집게 {side} -> 랙 {side}', KOBRA, 'sh', None, 'insert', jb))
         p[f'랙 {side} m1.5 (PETG 3D프린트 세워서, 채움 100%, M3 인서트 x2)'] = (rack(side), MAKE, jb)
-        p[f'그리퍼 집게 {side} (PETG 3D프린트 옆으로 눕혀서, 톱니 패드 일체, 랙에 M3x16 x2)'] = (finger(side) + pad(side), MAKE, jb)
+        p[f'그리퍼 집게 {side} (PETG 3D프린트 옆으로 눕혀서, 톱니 패드 일체, 랙에 M3x20 x2)'] = (finger(side) + pad(side), MAKE, jb)
     return p, Z_TIP
 
 

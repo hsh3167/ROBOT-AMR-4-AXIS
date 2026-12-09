@@ -25,17 +25,15 @@ KOBRA = [
     dict(area=1, part='T8x8 리드스크루 (약 600 mm)', have=4, serial=1, fivebar=1, use='Z 승강',
          note='아래 Ø5 저널 쪽을 살려 자름 (직렬 228 / 5절 256 mm). 휜 것 말고 곧은 것 고르기'),
     dict(area=1, part='강성 커플러 5-5', have=4, serial=1, fivebar=1, use='Z 모터 - 리드스크루', note=''),
-    dict(area=1, part='T8 안티백래시 너트 (+ M3 나사 2)', have=4, serial=1, fivebar=1, use='Z 캐리지', note='갠트리 양끝 Z 캐리지에 붙어 있음'),
+    dict(area=1, part='T8 안티백래시 너트', have=4, serial=1, fivebar=1, use='Z 캐리지', note='갠트리 양끝 Z 캐리지에 붙어 있음'),
     dict(area=1, part='세로 기둥 알루 프로파일 2040 V슬롯', have=4, serial=1, fivebar=1, use='Z 기둥',
          note='직렬 298 / 5절 325 mm로 절단, 끝면 직각. 휠 닿는 면 흠집 없는 것'),
-    dict(area=1, part='프로파일 T너트 M5', have=8, serial=4, fivebar=4, use='기둥 - 컬럼 발 고정', note='보유 수 추정 (프레임 조립부에서)'),
     # --- 3 갠트리
     dict(area=2, part='POM V휠 Ø24 (625ZZ 2개 들어 있음) + 볼트', have=12, serial=4, fivebar=4, use='Z 캐리지 휠',
          note='1대에 6개 (편심 2). 휠 상태 좋은 것 4개'),
     dict(area=2, part='편심너트 + 휠 스페이서', have=4, serial=4, fivebar=4, use='Z 캐리지 휠 예압', note='편심너트 2개는 꼭 필요'),
     dict(area=2, part='625ZZ (여분 V휠 3개에서 빼냄)', have=16, serial=0, fivebar=6, use='5절 팔꿈치 4 + 끝단 2',
          note='휠 옆에서 육각렌치로 밀어 빼기. 휠은 버려도 됨'),
-    dict(area=2, part='M5 나일론 너트', have=12, serial=0, fivebar=2, use='5절 팔꿈치 핀 볼트 (볼트는 CB5 구매)', note='V휠 볼트에서'),
     # --- 4 X축 · 헤드
     dict(area=3, part='X 모터', have=1, serial=1, fivebar=1, use='손목 직결', note='사용자 확인: 1개뿐. 케이블째로'),
     dict(area=3, part='프린트헤드 어댑터 보드 PrintHead_V1.0.1', have=2, serial=1, fivebar=1, use='캐리지 판 아래, E-CON 리본 -> 끝단 케이블',

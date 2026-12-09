@@ -67,10 +67,28 @@ def nut_shape(d, nyl=False, h_over=None):
     return hexp - cyl(d / 2, h + 2, z=-h - 1)
 
 
+# V5.5 (사용자 2026-12-10): Kobra 분해 나사는 길이를 알 수 없으므로 전부 쉬멕스 니켈도금 렌치볼트(12.9)로 구매.
+# 소포장(50~100개) 단가라 길이 종류를 줄임: M3 6/10/20/30, M4 10, M5 20/30. 셀프탭(냄비머리) 나사도 렌치볼트로 바꿔 프린트에 직접 탭.
+# M2.5 리밋스위치 나사(스위치에 딸려 옴, 확인됨)와 회사재고(서보 혼 나사)는 그대로.
+BUY_LEN = {3: (6, 10, 20, 30), 4: (10,), 5: (20, 30)}
+SNAP = {(3, 8): 10, (3, 12): 10, (3, 16): 20, (4, 8): 10, (5, 10): 20, (5, 25): 30}
+
+
+def buy_len(d, L):
+    """구매 길이로 맞춤 (설계 길이 -> 쉬멕스 소포장 길이)"""
+    L2 = SNAP.get((d, L), L)
+    assert d not in BUY_LEN or L2 in BUY_LEN[d], (d, L)
+    return L2
+
+
 def put(body, d, L, p, n, use, tag=KOBRA, head='sh', nut=None, kind='insert', note='', src=None):
     """나사 1개 (+ 너트) 를 body 에 넣는다.
     nut = None 또는 (머리 아랫면에서 너트 자리면까지 거리 = 조이는 두께, nylon 여부). 너트는 그 자리면에서 몸통 방향(끝 쪽)으로 놓임.
     kind = insert(열압입 인서트) / tap(프린트에 직접 탭·셀프탭) / nut / thread(상대 부품 암나사)"""
+    if d in BUY_LEN and tag != STOCK:
+        L = buy_len(d, L); head = 'sh'; tag = BUY
+        if kind == 'tap' and note.startswith('Kobra'):
+            note = ''
     src = src or {KOBRA: 'Kobra 분해', BUY: '구매', STOCK: '회사재고'}[tag]
     hn = '셀프탭 ' if head == 'pan' else ''
     lab = f'체결 {hn}M{d:g}x{L:g}{" + 너트" if nut else ""} ({src}) - {use}'

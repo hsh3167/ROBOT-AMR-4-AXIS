@@ -378,13 +378,13 @@ def base4(P, A, zc_min, zc_max):
     for bx in (-32.0, -12.0):                                 # 아래 스토퍼 받침 (V5.2: 발과 한 몸 출력, 따로 놓여 있던 것)
         zb_ = zc_min - 20 - 4 - 17
         foot += holes(box(bx - 8, bx + 8, cy + 10 - 0.01, cy + 24, 0, zb_), [(bx, cy + 17)], 4.2, zb_ - 10, zb_)
-    foot = holes(foot, ftb, 6.4, 0, 14)                                                   # M5 열압입 인서트 (아래, 볼트 끝 여유 포함 깊이 14)
-    for sx in (-1, 1):                                                                    # 프로파일 -> 발: 옆(±x)에서 M5x10 + Kobra T너트 x4
-        for zz in (25.0, 48.0):
-            p_ = (sx * 26.0, cy, zz); n_ = (-sx, 0, 0)
-            foot -= hole(5.5, 6.0, p_, n_) + cbore(9.5, 0, p_, n_, out=25)
-            put(base, 5, 10, p_, n_, '컬럼 발 -> Z 기둥 프로파일 (Kobra T너트)', nut=8.5, kind='nut', note='너트 = Kobra T너트 (프로파일 옆 홈에 미리 넣어 둠)')
-    base.add('컬럼 발 + 아래 스토퍼 받침 (PETG 3D프린트 한 몸)', foot, MAKE, note='아래에서 M5x25 x4 (발 인서트), 옆에서 M5x10 + T너트 x4로 프로파일 고정')
+    foot = holes(foot, ftb, 6.4, 0, 19)                                                   # M5 열압입 인서트 (아래, V5.5 M5x30 -> 볼트 끝 여유 포함 깊이 19)
+    for sx in (-1, 1):                                                                    # 프로파일 -> 발: 옆(±x)에서 M5x20 + 스프링너트 x4
+        for zz in (25.0, 48.0):                                                           # V5.5: M5x10 -> x20 (구매 길이 통일), 머리 자리를 10 바깥으로 -> 끝 위치 같음
+            p_ = (sx * 36.0, cy, zz); n_ = (-sx, 0, 0)
+            foot -= hole(5.5, 16.0, p_, n_) + cbore(9.5, 0, p_, n_, out=25)
+            put(base, 5, 20, p_, n_, '컬럼 발 -> Z 기둥 프로파일 (20프레임 M5 스프링너트)', nut=18.5, kind='nut', note='너트 = 쉬멕스 20프레임 M5 스프링너트 20011-0520 (프로파일 옆 홈에 미리 넣어 둠)')
+    base.add('컬럼 발 + 아래 스토퍼 받침 (PETG 3D프린트 한 몸)', foot, MAKE, note='아래에서 M5x30 x4 (발 인서트), 옆에서 M5x20 + 스프링너트 x4로 프로파일 고정')
     prof = box(-20, 20, cy - 10 - dd, cy + 10, 10, H)
     for sx in (-1, 1):
         for sy_ in ((0,) if dd == 0 else (0, -20)):
@@ -528,13 +528,13 @@ AB_STAND = 11.0       # 스탠드오프 높이: 보드 뒷면 리본 헤더 몸�
 
 
 def buck_fix(c, deck, at, use='강압 모듈 -> 캐리지 판 아랫면'):
-    """강압 모듈 (lib.buck_module, 부품면 아래로 판 아랫면에 붙임) M3x8 셀프탭 x2 (아래에서). 반환 = 구멍 뚫은 판"""
+    """강압 모듈 (lib.buck_module, 부품면 아래로 판 아랫면에 붙임) M3x10 렌치볼트 x2 (아래에서, 판에 직접 탭). 반환 = 구멍 뚫은 판"""
     x0, y0, zb = at
     T = Pos(x0, y0, zb) * Rot(180, 0, 0)
     for hx, hy in lib.BUCK_HOLES[:2]:
         p = xf(T, (hx, hy, 1.6)); n = xd(T, (0, 0, -1))
         put(c, 3, 8, p, n, use, head='pan', kind='tap')
-        deck -= hole(2.5, 8, p, n, extra=0.5)
+        deck -= hole(2.5, 11.5, p, n, extra=0.5)                                  # V5.5: M3x10 렌치볼트 직접 탭 (판 1.6 + 8.4)
     c.add('강압 모듈 24V->6.8V 5A (구매, 서보 전원)', T * lib.buck_module(), BUY)
     return deck
 
@@ -684,13 +684,13 @@ def serial4():
     dz, dx0, dxe = S['l2_deep']
     arm2 += box_link(dx0, L2 - dxe, S['l2_w'], dz, b1, S['l2_wall'])        # 처짐 개선: 가운데 구간을 아래로 깊게
     arm2 += cyl(24, b1 - b0, L2, 0, b0)
-    arm2 = wrist_bolt_holes(arm2, L2, b1, b0 + 12, b0)        # V5: 손목 브래킷 M3x16 x4 (위에서, 머리는 보스 속)
+    arm2 = wrist_bolt_holes(arm2, L2, b1, b0 + 16, b0)        # V5.5: 손목 브래킷 M3x20 x4 (위에서, 머리는 보스 속)
     arm2 -= cyl(14, b1 + 5, 0, 0, a1 - 1)
     arm2 += box(26, 41, -6, 6, a1 + 3, b0)                   # J2 원점 도그 (링크2 아래, 반경 26~41)
     l2.add(f'링크2 L2={L2:.0f} (PETG 3D프린트, 박스 단면 {S["l2_w"]:.0f}x{b1 - b0:.0f}~{b1 - S["l2_deep"][0]:.0f} 벽 {S["l2_wall"]:.0f}, 허브 일체)', arm2 + hub2, MAKE)
     l2.add('모터축 클램프 캡 (PETG 3D프린트, M3 x3로 허브에 고정 - 로크너트를 먼저 조인 뒤 덮음)', cap2, MAKE)
     hub_fix(l2, zc2, clamp2, hub_top2, 'J2')
-    hub_top, dog_z = tip_wrist5(l2, L2, b0, b0 + 12)
+    hub_top, dog_z = tip_wrist5(l2, L2, b0, b0 + 16, Lw=20)          # V5.5: M3x16 -> x20, 머리 자리 4 위로
     tools, tip_z = build_tool5(hub_top, dog_z)
     zc_min = math.ceil(C['tip_min'] - tip_z)
     zc_max = zc_min + C['z_stroke']
@@ -823,7 +823,7 @@ def fivebar4():
     b.add(f'원위 링크 L L2={L2:.0f} (PETG 3D프린트, 박스 {F["dist_w"]:.0f}x{dl1 - dl0:.0f}~{F["dist_tall"][0] - dl0:.0f} 벽 {F["dist_wall"]:.0f})',
           wrist_bolt_holes(dist_link(dl0, dl1, cyl(3.2, 40, L2, 0, dl0 - 5), F['dist_tall'][0]) + cyl(20, dl1 - dl0, L2, 0, dl0) - cyl(3.2, 40, L2, 0, dl0 - 5),
                            L2, dl1, dl1 - 4, dl0), MAKE, note='V5: 끝 보스 Ø32 -> Ø40, 손목 브래킷 M3x20 x4 (원위 R을 달기 전에 위에서)')
-    b.add(f'팔꿈치 M5 핀 볼트 CB5-{_m5len(dl1 - z0 + 8)} (구매) + Kobra 나일론 너트', Pos(0, 0, dl1) * lib.m5_pin_bolt(_m5len(dl1 - z0 + 8)), BUY,
+    b.add(f'팔꿈치 M5 핀 볼트 CB5-{_m5len(dl1 - z0 + 8)} (구매) + M5 나일론 너트 (쉬멕스 포장분)', Pos(0, 0, dl1) * lib.m5_pin_bolt(_m5len(dl1 - z0 + 8)), BUY,
           note='원위 링크 + 스페이서 + 625 안륜 2개를 한 번에 조여 고정 (안륜만 조임, 외륜은 근위 링크 압입)')
     b.add('팔꿈치 와셔 (3D프린트)', cyl(6, dl0 - z1, 0, 0, z1) - cyl(3.2, 20, 0, 0, z1 - 5), MAKE)
     b.add(f'끝단 M5 핀 볼트 CB5-{_m5len(dr1 - dl0 + 1)} (구매, 원위L 끝 M5 인서트에 체결)', Pos(L2, 0, dr1 + 1) * lib.m5_pin_bolt(_m5len(dr1 - dl0 + 1), nut=False), BUY,
@@ -835,7 +835,7 @@ def fivebar4():
     b.add(f'원위 링크 R L2={L2:.0f} (PETG 3D프린트, 박스 {F["dist_w"]:.0f}x{dr1 - dr0:.0f}~{F["dist_tall"][1] - dr0:.0f} 벽 {F["dist_wall"]:.0f})', dist_link(dr0, dr1, endR, F['dist_tall'][1]), MAKE)
     for zb in (dr0, dr1 - 5):
         b.add('625ZZ 베어링 (끝단, Kobra 여분 V휠에서 분해)', Pos(L2, 0, zb) * lib.bearing_625(), KOBRA)
-    b.add(f'팔꿈치 M5 핀 볼트 CB5-{_m5len(dr1 - z0 + 8)} (구매) + Kobra 나일론 너트', Pos(0, 0, dr1) * lib.m5_pin_bolt(_m5len(dr1 - z0 + 8)), BUY,
+    b.add(f'팔꿈치 M5 핀 볼트 CB5-{_m5len(dr1 - z0 + 8)} (구매) + M5 나일론 너트 (쉬멕스 포장분)', Pos(0, 0, dr1) * lib.m5_pin_bolt(_m5len(dr1 - z0 + 8)), BUY,
           note='원위 링크 + 스페이서 + 625 안륜 2개를 한 번에 조여 고정')
     b.add('팔꿈치 스페이서 Ø12 (3D프린트)', cyl(6, dr0 - z1, 0, 0, z1) - cyl(3.2, 40, 0, 0, z1 - 5), MAKE)
     b.add('끝단 스페이서 (3D프린트)', cyl(6, dr0 - dl1, L2, 0, dl1) - cyl(3.2, 40, L2, 0, dl1 - 5), MAKE)
