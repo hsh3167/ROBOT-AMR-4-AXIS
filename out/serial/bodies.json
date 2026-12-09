@@ -407,12 +407,12 @@
     "file": "base_18.stl",
     "note": "",
     "bbox": [
-     -78.1,
+     -72.2,
      -219.0,
-     19.0,
-     78.1,
+     23.2,
+     72.2,
      -216.0,
-     131.0
+     126.8
     ]
    },
    {
@@ -421,26 +421,26 @@
     "file": "base_19.stl",
     "note": "",
     "bbox": [
-     -55.3,
+     -59.2,
      -216.0,
-     40.5,
-     65.8,
+     40.3,
+     61.6,
      -208.0,
-     120.7
+     119.4
     ]
    },
    {
-    "name": "메인보드 Trigorilla Spe A (Kobra 보드 A, 136x96 사진 축척 추정)",
+    "name": "메인보드 Trigorilla Spe A (Kobra 보드 A, 125x88 사진 축척 추정)",
     "tag": "Kobra",
     "file": "base_20.stl",
     "note": "공개 3D 모델 없음. 커넥터 핀 피치로 사진 축척(0.145 mm/px)을 잡아 위치 재현. 오른쪽 위 구멍은 가정",
     "bbox": [
-     -68.1,
+     -62.3,
      -208.0,
-     27.0,
-     68.1,
+     31.2,
+     62.3,
      -206.4,
-     123.0
+     118.8
     ]
    },
    {
@@ -449,12 +449,12 @@
     "file": "base_21.stl",
     "note": "",
     "bbox": [
-     -70.3,
+     -64.2,
      -206.4,
-     29.5,
-     67.7,
+     33.4,
+     61.9,
      -194.4,
-     121.3
+     117.5
     ]
    },
    {
@@ -531,12 +531,12 @@
     "name": "Kobra PSU 24V 500W (재사용, 세워서 고정, 213.9x113x50)",
     "tag": "Kobra",
     "file": "base_27.stl",
-    "note": "치수 = Anycubic 스토어 Kobra 2 Max 전원 부품. 단자·팬 위치는 가정. AC 220V, 전압 스위치 확인",
+    "note": "치수 = Anycubic 스토어 Kobra 2 Max 전원 부품. 사진: Chengliang P500W24V 24V 21A, 선이 +x 끝에서 바로 나옴 (단자대 노출 없음). 팬 위치는 가정",
     "bbox": [
      -107.0,
      -286.5,
      -10.0,
-     109.0,
+     110.5,
      -236.5,
      103.0
     ]
@@ -556,7 +556,7 @@
     ]
    },
    {
-    "name": "PSU 단자 커버 (PETG 3D프린트, AC 단자 감전 방지 - 필수)",
+    "name": "PSU 선 출구 커버 (PETG 3D프린트, 끝면 선·링 단자 감전 방지 - 필수)",
     "tag": "제작",
     "file": "base_29.stl",
     "note": "",
@@ -570,44 +570,72 @@
     ]
    },
    {
-    "name": "AC 인렛 홀더 (PETG 3D프린트, 바닥판에 M4 x2)",
+    "name": "AC 인렛 홀더 (PETG 3D프린트 4t, 컷아웃 46.5x28.5, 바닥판에 M4 x2)",
     "tag": "제작",
     "file": "base_30.stl",
-    "note": "",
+    "note": "V5: 사진 실측 모듈에 맞춤. 모듈은 뒤에서 끼우고 양 귀를 M3x10 + 너트 x2 (홀더 4t 라 스냅 걸쇠는 안 걸림)",
     "bbox": [
      120.9,
      -290.5,
      -10.0,
-     180.9,
+     188.9,
      -236.5,
      52.0
     ]
    },
    {
-    "name": "AC 인렛 + 스위치 + 퓨즈 모듈 (Kobra 프레임에서 분해)",
+    "name": "AC 인렛 + 스위치 + 퓨즈 모듈 (Kobra 재사용, 사진 실측 61x30, 뒤 박스 43 + 링 단자 선)",
     "tag": "Kobra",
     "file": "base_31.stl",
-    "note": "Kobra 원래 220V 인렛/스위치/퓨즈. 전원 코드는 뒤로. 내부 AC 선은 PSU 단자 커버 안으로",
+    "note": "Kobra 원래 220V 인렛/스위치/퓨즈. 전원 코드는 뒤로. 링 단자 L/N/PE 선은 PSU 선 출구 커버 안으로 (PE는 바닥판 접지 볼트에도)",
     "bbox": [
-     123.9,
-     -292.5,
-     5.0,
-     177.9,
-     -258.5,
-     37.0
+     124.4,
+     -298.5,
+     8.0,
+     185.4,
+     -227.5,
+     38.0
     ]
    }
   ],
   "carriage": [
    {
-    "name": "캐리지 판 (PETG 3D프린트 15t, 관절 보스 일체)",
-    "tag": "제작",
+    "name": "프린트헤드 어댑터 보드 PrintHead_V1.0.1 (Kobra, E-CON 리본 끝 -> 끝단 케이블, 사진 실측)",
+    "tag": "Kobra",
     "file": "carriage_00.stl",
+    "note": "M3 x2로 캐리지 판 아래 스탠드오프에 (아래에서). 외형·구멍은 사진 측정 ±1 mm",
+    "bbox": [
+     -27.0,
+     12.0,
+     -27.6,
+     26.0,
+     42.7,
+     -26.0
+    ]
+   },
+   {
+    "name": "어댑터 보드 커넥터·리본 헤더 (사진 실측)",
+    "tag": "Kobra",
+    "file": "carriage_01.stl",
+    "note": "",
+    "bbox": [
+     -27.8,
+     10.3,
+     -34.6,
+     49.0,
+     51.7,
+     -17.0
+    ]
+   },
+   {
+    "name": "캐리지 판 (PETG 3D프린트 15t, 관절 보스 + 보드 스탠드오프 일체)",
+    "tag": "제작",
+    "file": "carriage_02.stl",
     "note": "M5 스토퍼는 열압입 인서트 또는 너트 매립",
     "bbox": [
      -45.0,
      -63.5,
-     -15.0,
+     -26.0,
      45.0,
      40.0,
      0.0
@@ -616,7 +644,7 @@
    {
     "name": "Z 휠 판 (PETG 3D프린트 10t)",
     "tag": "제작",
-    "file": "carriage_01.stl",
+    "file": "carriage_03.stl",
     "note": "캐리지 판과 한 몸 L자로 출력 (옆으로 눕혀서). 따로 뽑으면 M4 x4 + 인서트로 결합",
     "bbox": [
      -42.0,
@@ -630,7 +658,7 @@
    {
     "name": "POM V휠 + 625 베어링 (Kobra 재사용)",
     "tag": "Kobra",
-    "file": "carriage_02.stl",
+    "file": "carriage_04.stl",
     "note": "한쪽 2개는 Kobra 편심너트로 예압",
     "bbox": [
      -41.8,
@@ -644,7 +672,7 @@
    {
     "name": "휠 스페이서 / 편심너트 (Kobra 재사용)",
     "tag": "Kobra",
-    "file": "carriage_03.stl",
+    "file": "carriage_05.stl",
     "note": "",
     "bbox": [
      -33.8,
@@ -658,7 +686,7 @@
    {
     "name": "POM V휠 + 625 베어링 (Kobra 재사용)",
     "tag": "Kobra",
-    "file": "carriage_04.stl",
+    "file": "carriage_06.stl",
     "note": "한쪽 2개는 Kobra 편심너트로 예압",
     "bbox": [
      -41.8,
@@ -672,7 +700,7 @@
    {
     "name": "휠 스페이서 / 편심너트 (Kobra 재사용)",
     "tag": "Kobra",
-    "file": "carriage_05.stl",
+    "file": "carriage_07.stl",
     "note": "",
     "bbox": [
      -33.8,
@@ -686,7 +714,7 @@
    {
     "name": "POM V휠 + 625 베어링 (Kobra 재사용)",
     "tag": "Kobra",
-    "file": "carriage_06.stl",
+    "file": "carriage_08.stl",
     "note": "한쪽 2개는 Kobra 편심너트로 예압",
     "bbox": [
      17.8,
@@ -700,7 +728,7 @@
    {
     "name": "휠 스페이서 / 편심너트 (Kobra 재사용)",
     "tag": "Kobra",
-    "file": "carriage_07.stl",
+    "file": "carriage_09.stl",
     "note": "",
     "bbox": [
      25.8,
@@ -714,7 +742,7 @@
    {
     "name": "POM V휠 + 625 베어링 (Kobra 재사용)",
     "tag": "Kobra",
-    "file": "carriage_08.stl",
+    "file": "carriage_10.stl",
     "note": "한쪽 2개는 Kobra 편심너트로 예압",
     "bbox": [
      17.8,
@@ -728,7 +756,7 @@
    {
     "name": "휠 스페이서 / 편심너트 (Kobra 재사용)",
     "tag": "Kobra",
-    "file": "carriage_09.stl",
+    "file": "carriage_11.stl",
     "note": "",
     "bbox": [
      25.8,
@@ -742,7 +770,7 @@
    {
     "name": "T8 안티백래시 너트 (Kobra)",
     "tag": "Kobra",
-    "file": "carriage_10.stl",
+    "file": "carriage_12.stl",
     "note": "M3 x2 (피치 20) 구멍은 Ø4.2로 크게: 리드스크루 흔들림을 너트가 따라가도록 살짝 풀어 둔 채 위아래 왕복 후 조임",
     "bbox": [
      21.0,
@@ -754,23 +782,9 @@
     ]
    },
    {
-    "name": "프린트헤드 어댑터 보드 (Kobra, E-CON 리본 끝 -> 끝단 케이블)",
-    "tag": "Kobra",
-    "file": "carriage_11.stl",
-    "note": "",
-    "bbox": [
-     -22.5,
-     8.0,
-     -22.0,
-     22.5,
-     40.0,
-     -15.0
-    ]
-   },
-   {
     "name": "강압 모듈 24V->6.8V 5A (구매, 서보 전원)",
     "tag": "구매",
-    "file": "carriage_12.stl",
+    "file": "carriage_13.stl",
     "note": "",
     "bbox": [
      -42.0,
@@ -784,7 +798,7 @@
    {
     "name": "관절축: 숄더볼트 Ø12x35 (회사재고, 머리 아래에서 삽입)",
     "tag": "회사재고",
-    "file": "carriage_13.stl",
+    "file": "carriage_14.stl",
     "note": "",
     "bbox": [
      -9.0,
@@ -798,7 +812,7 @@
    {
     "name": "6001 베어링 (회사재고 BGHK6001DD-30에서 분해, 또는 6001ZZ 구매)",
     "tag": "회사재고",
-    "file": "carriage_14.stl",
+    "file": "carriage_15.stl",
     "note": "",
     "bbox": [
      -14.0,
@@ -812,7 +826,7 @@
    {
     "name": "6001 베어링 (회사재고 BGHK6001DD-30에서 분해, 또는 6001ZZ 구매)",
     "tag": "회사재고",
-    "file": "carriage_15.stl",
+    "file": "carriage_16.stl",
     "note": "",
     "bbox": [
      -14.0,
@@ -826,7 +840,7 @@
    {
     "name": "내륜 스페이서 Ø12/Ø16 (3D프린트)",
     "tag": "제작",
-    "file": "carriage_16.stl",
+    "file": "carriage_17.stl",
     "note": "",
     "bbox": [
      -8.0,
@@ -840,7 +854,7 @@
    {
     "name": "베어링 받침 랜드 Ø16 (판 일체, 0.5 mm)",
     "tag": "제작",
-    "file": "carriage_17.stl",
+    "file": "carriage_18.stl",
     "note": "",
     "bbox": [
      -8.0,
@@ -854,7 +868,7 @@
    {
     "name": "평와셔 M10 강 (Ø10.5/Ø20 x 2t, 구매 나사 보충) - V4 프린트 1 mm 와셔 대체",
     "tag": "구매",
-    "file": "carriage_18.stl",
+    "file": "carriage_19.stl",
     "note": "",
     "bbox": [
      -10.0,
@@ -868,7 +882,7 @@
    {
     "name": "로크너트 M10 (회사재고)",
     "tag": "회사재고",
-    "file": "carriage_19.stl",
+    "file": "carriage_20.stl",
     "note": "",
     "bbox": [
      -9.8,
@@ -882,7 +896,7 @@
    {
     "name": "J1 모터 기둥 + 발판 (PETG 3D프린트, 캐리지 판에 위에서 M3 x4)",
     "tag": "제작",
-    "file": "carriage_20.stl",
+    "file": "carriage_21.stl",
     "note": "발판 나사는 위에서 (모터판을 얹기 전). 캐리지 판에 M3 인서트 x4",
     "bbox": [
      -20.0,
@@ -896,7 +910,7 @@
    {
     "name": "J1 모터판 (PETG 3D프린트 6t, 모터를 작업대에서 먼저 달고 기둥에 M3 x4)",
     "tag": "제작",
-    "file": "carriage_21.stl",
+    "file": "carriage_22.stl",
     "note": "",
     "bbox": [
      -25.0,
@@ -910,7 +924,7 @@
    {
     "name": "J1 모터 (Kobra Z모터 #1, 축 아래)",
     "tag": "Kobra",
-    "file": "carriage_22.stl",
+    "file": "carriage_23.stl",
     "note": "",
     "bbox": [
      -21.0,
@@ -924,7 +938,7 @@
    {
     "name": "우레탄 스토퍼 C-USLH10 (J1 하드스톱, 회사재고)",
     "tag": "회사재고",
-    "file": "carriage_23.stl",
+    "file": "carriage_24.stl",
     "note": "",
     "bbox": [
      28.6,
@@ -938,7 +952,7 @@
    {
     "name": "우레탄 스토퍼 C-USLH10 (J1 하드스톱, 회사재고)",
     "tag": "회사재고",
-    "file": "carriage_24.stl",
+    "file": "carriage_25.stl",
     "note": "",
     "bbox": [
      -26.1,
@@ -950,23 +964,23 @@
     ]
    },
    {
-    "name": "J1 원점 스위치 (Kobra X 리밋 스위치, 레버가 안쪽)",
+    "name": "J1 원점 스위치 (Kobra 리밋 스위치 모듈, 레버가 안쪽, 캐리지 판에 M2.5 x2 셀프탭)",
     "tag": "Kobra",
-    "file": "carriage_25.stl",
+    "file": "carriage_26.stl",
     "note": "",
     "bbox": [
-     -50.5,
-     -40.9,
+     -41.8,
+     -56.3,
      0.0,
-     -30.1,
-     -23.3,
-     11.5
+     -15.1,
+     -23.4,
+     7.6
     ]
    },
    {
     "name": "Z 원점 도그 (휠 판 윗면 1.5 mm 돌기, 휠 판과 일체 출력)",
     "tag": "제작",
-    "file": "carriage_26.stl",
+    "file": "carriage_27.stl",
     "note": "",
     "bbox": [
      -8.0,
@@ -1176,17 +1190,17 @@
     ]
    },
    {
-    "name": "J2 원점 스위치 (Kobra Y 리밋 스위치, 링크1 옆 탭 위)",
+    "name": "J2 원점 스위치 (Kobra 리밋 스위치 모듈, 링크1 윗면에 M2.5 x2 셀프탭)",
     "tag": "Kobra",
     "file": "link1_14.stl",
     "note": "",
     "bbox": [
-     116.0,
-     -25.0,
+     110.6,
+     -18.1,
      57.0,
-     138.4,
-     -12.3,
-     68.5
+     138.3,
+     8.7,
+     64.6
     ]
    },
    {
@@ -1276,16 +1290,16 @@
     ]
    },
    {
-    "name": "손목 원점 스위치 (Kobra 리밋 스위치 #3, 브래킷 탭 아래 M2 x2)",
+    "name": "손목 원점 스위치 (Kobra 리밋 스위치 #3, 브래킷 탭 아래 M2.5 x2)",
     "tag": "Kobra",
     "file": "link2_05.stl",
     "note": "",
     "bbox": [
-     199.0,
-     -3.0,
-     20.5,
-     221.0,
-     3.0,
+     196.6,
+     -24.7,
+     24.4,
+     218.5,
+     1.8,
      32.0
     ]
    }
