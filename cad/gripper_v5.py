@@ -15,7 +15,9 @@ from lib import cyl, box, rbox, holes, SERVO, servo_35kg, nema17_kobra, limit_sw
 GM, GZ = 1.5, 16                      # 피니언 16잇수 -> 피치원 Ø24
 RP = GM * GZ / 2                      # 12
 STROKE = 12.0                         # 집게 한쪽 이동 0..12 mm (닫힘 간격 5 -> 열림 29 mm)
-Z_SV_BOT = -56.5                      # 서보 몸체 바닥 (출력축 아래)
+Z_SV_BOT = -58.0                      # 서보 출력면 (케이스 출력쪽 면, 몸체는 위로 40 -> -18). 실측 STEP: 스플라인 4.5 -> 혼 위치 그대로
+Z_EAR = (-48.4, -45.7)                # 서보 귀 (출력면 위 9.6..12.3, 실측)
+Z_LEDGE = (-45.7, -37.7)              # 귀 받침판 8 (양옆 벽 사이, 귀 위에 닿음)
 Z_HORN = (-62.5, -59.5)               # 서보 원형 혼 (알루, 서보 부속) Ø24 x 3 가정
 Z_GEAR = (-73.5, -63.5)               # 피니언 이 폭 10
 Z_RACK = (-73.6, -63.6)
@@ -26,7 +28,7 @@ Z_ROOT = (-85.1, -79.1)               # 집게 뿌리 블록 (바닥 아래에�
 Z_TIP = -142.0                        # 집게 끝 (V4와 같음 -> Z 컬럼 높이 그대로)
 HX, HY, HW = 43.5, 34.3, 5.0          # 하우징 외곽 반폭 x, y, x벽 두께
 HWY = 8.0                             # y벽 두께 (M3 볼트·인서트가 지나감, 벽 5면 구멍과 속 사이 0.3 mm였음)
-FX = (-24.0, 44.0)                    # 프레임 x 범위 (서보 귀 -17.25..37.25 포함)
+FX = (-24.0, 44.0)                    # 프레임 x 범위 (서보 귀 -18..38 포함)
 SCREW_HOUSE = [(x, s * 30.3) for x in (-20.0, 38.0) for s in (-1, 1)]   # 하우징 -> 프레임 M3x30 x4
 
 
@@ -97,19 +99,22 @@ def gripper_v5():
     hub = cyl(13, 14, z=-14) + box(-11, 11, 0, 15, -14, 0)                      # 허브 + 클램프 귀 (+y 쪽)
     top = box(FX[0], FX[1], -HY, HY, -26, -14)
     sx0 = -s['out_x'] - 0.3; sx1 = -s['out_x'] + s['L'] + 0.3
-    top -= box(sx0, sx1, -s['W'] / 2 - 0.3, s['W'] / 2 + 0.3, -26.01, -18)      # 서보 윗부분 포켓 (귀 위 7.5 + 틈 0.5)
-    ear_x = (-s['out_x'] - 3.5, -s['out_x'] + s['L'] + 3.5)
-    top = holes(top, [(ex, ey) for ex in ear_x for ey in (-5, 5)], 2.3, -26, -18)   # 서보 귀 나사 (서보 부속, 아래에서 셀프탭)
-    ear_bot = Z_SV_BOT + s['ear_z']
+    top -= box(sx0, sx1, -s['W'] / 2 - 0.3, s['W'] / 2 + 0.3, -26.01, -17.5)    # 서보 윗부분 포켓 (몸체 끝 -18, 틈 0.5)
+    top -= box(sx1 - 0.01, FX[1] + 1, -4.5, 4.5, -26.01, -19.0)                    # 서보 케이블 출구 (몸체 끝면, 출력 반대쪽 끝)
+    # V5.3: 실측 서보는 귀가 출력면 쪽 -> 윗블록이 아니라 양옆 벽 사이 '귀 받침판' 에 M4 셀프탭 x4 (아래에서)
+    ledge = box(FX[0], FX[1], -(HY - HWY) - 0.01, HY - HWY + 0.01, *Z_LEDGE)
+    ledge -= box(sx0, sx1, -s['W'] / 2 - 0.3, s['W'] / 2 + 0.3, Z_LEDGE[0] - 1, Z_LEDGE[1] + 1)
+    ear_x = (-s['out_x'] - s['ear_hx'], -s['out_x'] + s['L'] + s['ear_hx'])
+    ledge = holes(ledge, [(ex, ey) for ex in ear_x for ey in (-5, 5)], 3.4, *Z_LEDGE)   # M4 셀프탭 Ø3.4
     for ex in ear_x:
         for ey in (-5, 5):
-            FAST.append((2.5, 10, (ex, ey, ear_bot), (0, 0, 1), '서보 귀 -> 그리퍼 프레임 (아래에서)', STOCK, 'pan', None, 'tap', 'tool'))
+            FAST.append((4, 10, (ex, ey, Z_EAR[0]), (0, 0, 1), '서보 귀 -> 그리퍼 귀 받침판 (아래에서, U슬롯 Ø5)', KOBRA, 'sh', None, 'tap', 'tool'))
     walls = Part()
     for sg in (-1, 1):
         w = box(FX[0], FX[1], min(sg * (HY - HWY), sg * HY), max(sg * (HY - HWY), sg * HY), Z_LID[1], -25.99)
-        w -= box(-14, 34, -HY - 1, HY + 1, -50, -32)                                  # 경량 창 (서보 케이블 통과)
+        w -= box(-14, 34, -HY - 1, HY + 1, -36.5, -28)                                # 경량 창 (귀 받침판 위)
         walls += w
-    fr = hub + top + walls
+    fr = hub + top + walls + ledge
     fr = holes(fr, SCREW_HOUSE, 4.0, Z_LID[1], Z_LID[1] + 11)                      # M3 인서트 x4 (벽 아래, V5.2: 깊이 8 -> 11, M3x30 끝 여유)
     fr -= cyl(2.55, 15, z=-14.5)                                                    # 모터축 Ø5 (D컷 면 x=+2.0)
     fr += box(2.0, 2.8, -2.6, 2.6, -14.5, 0)                                       # D컷 면
@@ -120,7 +125,7 @@ def gripper_v5():
     fr -= Pos(11, 9, -7) * Rot(0, 90, 0) * extrude(RegularPolygon(3.2, 6), 2.5, both=True)     # M3 너트 자리 (2.5 깊이)
     p['그리퍼 프레임: 손목 클램프 허브 + 서보 블록 + 양옆 벽 일체 (PETG 3D프린트)'] = (fr, MAKE, 'tool')
     FAST.append((3, 20, (-8.5, 9, -7), (1, 0, 0), '그리퍼 허브 클램프 (손목 모터축)', BUY, 'sh', 17.0, 'nut', 'tool'))
-    p['35kg 디지털 서보 (회사재고, 아래에서 끼우고 귀 나사 4개로 위 블록에 고정)'] = (Pos(0, 0, Z_SV_BOT) * servo_35kg(), STOCK, 'tool')
+    p['35kg 디지털 서보 (회사재고, SPT5435LV 실측, 아래에서 끼우고 귀 M4 4개로 받침판에 고정)'] = (Pos(0, 0, Z_SV_BOT) * servo_35kg(), STOCK, 'tool')
     horn = cyl(12, Z_HORN[1] - Z_HORN[0], z=Z_HORN[0]) - cyl(3.0, 10, z=Z_HORN[0] - 1)
     horn = holes(horn, [(7 * math.cos(math.radians(a)), 7 * math.sin(math.radians(a))) for a in (45, 135, 225, 315)], 2.5, *Z_HORN)   # M3 암나사 x4
     p['서보 원형 혼 Ø24 (서보 부속, 알루)'] = (horn, STOCK, 'tool')
