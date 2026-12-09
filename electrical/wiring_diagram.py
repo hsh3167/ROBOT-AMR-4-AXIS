@@ -2,7 +2,7 @@ import matplotlib
 matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
-plt.rcParams['font.family']=['NanumGothic','Malgun Gothic']
+plt.rcParams['font.family']=['NanumGothic','Malgun Gothic','WenQuanYi Zen Hei']
 plt.rcParams['svg.fonttype']='none'
 fig,ax=plt.subplots(figsize=(17,10.5)); ax.set_xlim(0,170); ax.set_ylim(0,105); ax.axis('off')
 C=dict(stock='#fdebd3',stockE='#e8892b',kobra='#dbe8fb',kobraE='#3b7dd8',buy='#fde2e2',buyE='#d64545',board='#eef0f3',boardE='#475467',opt='#f4f4f5')
@@ -45,7 +45,7 @@ ax.text(70,63,'◀ POWER 24V',fontsize=9,color=RED,va='center')
 
 # right side devices
 X0=112
-bx(X0,82,56,16,'J1 왼쪽 XY 모터  ← X 채널 (addr 0)',['Kobra Z모터 #1, 직결 · run 0.5 A 시작','+ J1 원점: Kobra X 리밋 스위치 (X LIMIT, PE8)','+ J3 Z 원점: Kobra 필라멘트 센서 #1 (FILAMENT, 핀 TBD)','  → 컬럼 상단, 캐리지가 올라가 누름'])
+bx(X0,82,56,16,'J1 왼쪽 XY 모터  ← X 채널 (addr 0)',['Kobra Z모터 #1, 직결 · run 0.5 A 시작','+ J1 원점: Kobra X 리밋 스위치 (X LIMIT, PE8)','+ J3 Z 원점: Kobra 리밋 스위치 #4 → FILAMENT 입력 (핀 TBD)','  → 컬럼 윗캡 탭, 도그 기둥 모따기가 레버를 옆으로 밀어 누름'])
 ln([(102,71),(106,71),(106,90),(X0,90)],BLU,2.5,'약 0.55~0.67 m',(106,78))
 bx(X0,64,56,14,'J2 오른쪽 XY 모터  ← Y 채널 (addr 3)',['Kobra Z모터 #2, 직결 · run 0.5 A 시작','+ J2 원점: Kobra Y 리밋 스위치 (LIMIT, PE13)','  DIR 방향은 시험으로 확정'])
 ln([(102,62.5),(108,62.5),(108,71),(X0,71)],BLU,2.5)

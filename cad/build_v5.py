@@ -216,6 +216,16 @@ def z_carriage(c, A):
           note='M3 x2 (피치 20) 구멍은 Ø4.2로 크게: 리드스크루 흔들림을 너트가 따라가도록 살짝 풀어 둔 채 위아래 왕복 후 조임')
 
 
+ZSW_ZO, ZSW_YO, ZSW_XO = 90.5, 16.8, 4.5    # Z 원점 스위치 모듈 원점 (zc_max 기준 z, 기둥 앞면 cy 기준 y, x)
+ZDOG_TOP = 79.0                             # 도그 기둥 윗면 (캐리지 좌표). 휠 판 윗면 = 70
+
+
+def z_dog(cy):
+    """Z 원점 도그 기둥: x -4..4, 레버 쪽 면(+y)이 레버 끝보다 2 mm 바깥 -> 올라가며 모따기 3 mm가 레버를 +y로 2 mm 밀어 누름"""
+    yf = cy + ZSW_YO + 0.2
+    d = box(-4, 4, cy + 11.5, yf, 70, ZDOG_TOP)
+    return d - Pos(0, yf, ZDOG_TOP) * Rot(45, 0, 0) * box(-5, 5, -2.13, 2.13, -2.13, 2.13)
+
 def base4(P, A, zc_min, zc_max):
     """베이스판 + Kobra 프로파일 컬럼 + Z 구동 + 인클로저 (직렬/5절 공통)"""
     cy = A['col_y']; zx, zy = A['zscrew']
@@ -239,8 +249,17 @@ def base4(P, A, zc_min, zc_max):
             prof -= box(gx - 3, gx + 3, yf - 3, yf + 3, 9, H + 1)
     base.add(f'Z 기둥: Kobra Z축 세로 기둥 알루 V슬롯 프로파일 ({pn} 추정, {H - 10:.0f} mm로 절단, 재사용)', prof, KOBRA,
              note='단면은 공개 자료 없음. 2040/4040 모두 휠이 타는 두 면 간격 40이라 캐리지 동일, 4040이면 params zprof_d=40')
-    cap = box(-36, 36, cy - 10 - dd, cy + 36, H, H + 10)
-    cap = holes(cap, [(sx * 30, cy + 16) for sx in (-1, 1)], 4.2, H, H + 10)   # 스토퍼 M5 탭
+    # Z 원점 = Kobra 리밋 스위치 모듈 (남는 4번째, 사용자 2026-12-09). PCB 세로(YZ면), 레버가 아래로, 레버 끝을
+    # 캐리지 도그 기둥의 모따기가 옆(+y)으로 밀어 누름 -> 캠 방식이라 스토퍼까지 더 올라가도 레버가 안 눌려 부서짐.
+    zo, yo, xo = zc_max + ZSW_ZO, cy + ZSW_YO, ZSW_XO
+    zsw = Pos(xo, yo, zo) * Rot(0, 180, 0) * Rot(0, 90, 0) * Rot(0, 0, 180) * lib.limit_switch_k2()   # 모듈 x->-z, y->-y, z->-x
+    cap = box(-36, 36, cy - 10 - dd, cy + 46, H, H + 14)
+    cap = holes(cap, [(sx * 30, cy + 16) for sx in (-1, 1)], 4.2, H, H + 14)   # 스토퍼 M5 탭
+    cap -= box(xo - 8.6, xo + 0.5, yo + 1.0, yo + 26, H - 1, zo + 8.5)          # 모듈 윗부분 들어가는 홈
+    tab = box(xo, xo + 4, yo + 12, yo + 26, zo - 5, H + 0.01)                    # 모듈 받침 탭 (캡과 일체)
+    for hy in lib.LS_HOLES_Y:
+        tab -= Pos(xo + 2, yo - hy, zo - lib.LS_HOLE_X) * Rot(0, 90, 0) * Cylinder(1.05, 6)     # M2.5 셀프탭
+    cap += tab
     base.add('컬럼 윗캡 (PETG 3D프린트)', cap, MAKE, note='프로파일 끝 중심 구멍에 M5 x2 (탭)')
     for sx in (-1, 1):
         base.add('우레탄 스토퍼 C-USLH10 (Z 상단, 회사재고)', Pos(sx * 30, cy + 16, H) * Rot(180, 0, 0) * lib.stopper_c_uslh10(), STOCK)
@@ -248,7 +267,8 @@ def base4(P, A, zc_min, zc_max):
         zb_ = zc_min - 20 - 4 - 17
         base.add('Z 하단 스토퍼 받침 (PETG 3D프린트)', holes(box(bx - 8, bx + 8, cy + 10, cy + 24, 0, zb_), [(bx, cy + 17)], 4.2, zb_ - 10, zb_), MAKE)
         base.add('우레탄 스토퍼 C-USLH10 (Z 하단, 회사재고)', Pos(bx, cy + 17, zb_) * lib.stopper_c_uslh10(), STOCK)
-    base.add('Z 원점 스위치 (Kobra 필라멘트 센서 #1, 캡 아래)', Pos(0, cy + 23, H) * Rot(180, 0, 0) * lib.filament_sensor(), KOBRA)
+    base.add('Z 원점 스위치 (Kobra 리밋 스위치 모듈 #4, 윗캡 탭에 세로로 M2.5 x2 셀프탭, 레버 아래)', zsw, KOBRA,
+             note='캐리지 도그 기둥의 모따기가 레버 끝을 옆으로 밀어 누름 (캠). 일반 리밋 포트 Z-MAX 쪽 사용')
     mf = C['zmotor_face']
     zb = rbox(zx - 27, zx + 27, zy - 22, zy + 22, mf, mf + 6, 4) - cyl(11.5, 10, zx, zy, mf - 2)
     zb = holes(zb, [(zx + sx * 15.5, zy + sy * 15.5) for sx in (-1, 1) for sy in (-1, 1)], 3.4, mf, mf + 6)
@@ -395,7 +415,7 @@ def serial4():
         c.add('우레탄 스토퍼 C-USLH10 (J1 하드스톱, 회사재고)',
               Pos(S['stop_r'] * math.cos(math.radians(a)), S['stop_r'] * math.sin(math.radians(a)), 0) * lib.stopper_c_uslh10(), STOCK)
     c.add('J1 원점 스위치 (Kobra 리밋 스위치 모듈, 레버가 안쪽, 캐리지 판에 M2.5 x2 셀프탭)', home_switch(0, 0, S['home_1']), KOBRA)
-    c.add('Z 원점 도그 (휠 판 윗면 1.5 mm 돌기, 휠 판과 일체 출력)', box(-8, 8, cy + 11.5, cy + 21.5, 70, 71.5), MAKE)
+    c.add('Z 원점 도그 기둥 (휠 판 위 모따기 기둥, 휠 판과 일체 출력)', z_dog(cy), MAKE)
     # ---------------- 링크1
     l1 = Body('link1')
     hub, cap1, _ = hub_with_bearings(0.0, hub_top1, clamp0)
@@ -505,7 +525,7 @@ def fivebar4():
         c.add('우레탄 스토퍼 C-USLH10 (관절 하드스톱, 회사재고)', Pos(sx, sy, 0) * lib.stopper_c_uslh10(), STOCK)
     for jx, sw, neg in ((J[0], F['home_A'], False), (J[1], F['home_B'], True)):
         c.add('XY 원점 스위치 (Kobra 리밋 스위치 모듈, 레버가 안쪽, 캐리지 판에 M2.5 x2 셀프탭)', home_switch(jx, 0, sw, lever_neg=neg), KOBRA)
-    c.add('Z 원점 도그 (휠 판 윗면 1.5 mm 돌기, 휠 판과 일체 출력)', box(-8, 8, cy + 11.5, cy + 21.5, 70, 71.5), MAKE)
+    c.add('Z 원점 도그 기둥 (휠 판 위 모따기 기둥, 휠 판과 일체 출력)', z_dog(cy), MAKE)
     thr = None
     for jx in J:
         sub = Body('tmp')

@@ -41,15 +41,15 @@ KOBRA = [
     dict(area=3, part='E-CON 리본 케이블 (보드 - 헤드)', have=2, serial=1, fivebar=1, use='보드 -> 캐리지 어댑터 보드', note='양끝 커넥터 다치지 않게'),
     dict(area=3, part='헤드 하네스 선 (팬·히터 선)', have=2, serial=1, fivebar=1, use='서보 3선 (24V->강압 6.8V, 신호)', note='선만 필요, 히터 카트리지는 버림'),
     # --- 5 센서
-    dict(area=4, part='리밋 스위치 모듈 (X·Y, 원래 나사 포함)', have=4, serial=3, fivebar=3, use='직렬 J1·J2·손목 / 5절 A·B·손목 원점',
-         note='레버 휘지 않게. 케이블째로'),
-    dict(area=4, part='필라멘트 센서', have=2, serial=1, fivebar=1, use='Z 원점 스위치 (컬럼 윗캡 아래)', note=''),
+    dict(area=4, part='리밋 스위치 모듈 (X·Y, 원래 나사 포함)', have=4, serial=4, fivebar=4, use='직렬 J1·J2·손목·Z / 5절 A·B·손목·Z 원점',
+         note='사용자 확인: 여유 충분 (보유 4는 Kobra 2대 기준 최소값). 레버 휘지 않게. 케이블째로'),
+    dict(area=4, part='필라멘트 센서 케이블', have=2, serial=1, fivebar=1, use='Z 원점 스위치 선 연장 / FILAMENT 커넥터', note='센서 본체는 안 씀 (Z 원점은 리밋 스위치로 변경)'),
     # --- 6 베드
     dict(area=5, part='베드 알루판 3t 430x430', have=2, serial=1, fivebar=1, use='바닥판 (넘어짐 방지)',
          note='히터 시트·자석 시트는 떼어 냄. 베이스판 M5 x6만 추가 드릴'),
     # --- 7 배선·나사
     dict(area=6, part='모터 케이블 (XH)', have=8, serial=4, fivebar=4, use='모터 4개', note='모터에 붙은 채로'),
-    dict(area=6, part='리밋·센서 케이블', have=6, serial=4, fivebar=4, use='원점 스위치 4개', note=''),
+    dict(area=6, part='리밋 케이블', have=4, serial=4, fivebar=4, use='원점 스위치 4개', note=''),
     dict(area=6, part='PSU/베드 전원선 AWG18', have=2, serial=1, fivebar=1, use='PSU -> 비상정지 -> 보드', note='베드 히터 선 길이가 넉넉함'),
     dict(area=6, part='나사 M3x16', have=40, serial=10, fivebar=10, use='모터 기둥 8 + 클램프 2', note='보유 수 추정'),
     dict(area=6, part='나사 M3x6~10 + 너트', have=40, serial=4, fivebar=4, use='AC 인렛 2 + 어댑터 보드 2', note='보유 수 추정'),

@@ -63,3 +63,20 @@ if __name__ == '__main__':
     zs = [(*S['ws_x'], *S['ws_y'])] + ([S['tray']] if 'tray' in S else [])
     need = min(K.serial_ik(x, y)['q2'] for (x0, x1, y0, y1) in zs for x in np.arange(x0, x1 + 1, 10) for y in np.arange(y0, y1 + 1, 10))
     print(f"직렬 J2 (작업 최소 {need:.1f}°): 스위치 눌림 {r.get('sw')}°, 범퍼 접촉 {r.get('bp')}°, 손목모터-링크1 충돌 {r.get('wm')}°")
+
+    # Z: 캐리지를 zc_max 부터 위로 올리며 도그 기둥 -> Z 원점 스위치(레버), 휠 판 -> 위 스토퍼, 그리고 스토퍼까지 가는 동안 캐리지 전체가 스위치 몸체/캡에 닿는지
+    for name in ('serial', 'fivebar'):
+        info = json.load(open(os.path.join(ROOT, 'out', name, 'bodies.json'), encoding='utf-8'))['info']
+        _, dog = meshes(name, 'carriage', 'Z 원점 도그'); _, plate = meshes(name, 'carriage', 'Z 휠 판')
+        _, allc = meshes(name, 'carriage', '')
+        _, zsw = meshes(name, 'base', 'Z 원점 스위치'); _, zst = meshes(name, 'base', 'Z 상단'); _, cap = meshes(name, 'base', '컬럼 윗캡')
+        r = {}
+        for dz in np.arange(0, 6.01, 0.25):
+            T = Tz(0, 0, info['zc_max'] + dz, 0)
+            if 'sw' not in r and any(vol(m, T, s, np.eye(4)) > 0.05 for _, m in dog for _, s in zsw): r['sw'] = dz
+            if 'st' not in r and any(vol(m, T, s, np.eye(4)) > 0.5 for _, m in plate for _, s in zst): r['st'] = dz
+            if 'st' in r: break
+        T = Tz(0, 0, info['zc_max'] + r.get('st', 4), 0)
+        bad = [(n1, n2) for n1, m in allc if 'Z 원점 도그' not in n1 for n2, s in zsw + cap if vol(m, T, s, np.eye(4)) > 0.5]
+        # 도그가 레버를 얼마나 미는지: 스토퍼 접촉 자세에서 도그-스위치 겹침 (레버만이어야 함)
+        print(f"{'직렬' if name == 'serial' else '5절'} Z 위쪽 (작업 최대 zc {info['zc_max']}): 레버 접촉 +{r.get('sw')} mm, 스토퍼 접촉 +{r.get('st')} mm, 스토퍼 위치에서 다른 캐리지 부품-스위치/캡 접촉 {bad or '없음'}")
