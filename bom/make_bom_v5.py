@@ -22,7 +22,6 @@ EXTRA = [
  ('5 전장', 'E-CON 리본 케이블 (Kobra 헤드 케이블)', '보드 -> 캐리지 어댑터 보드', 'Kobra 분해', 1, 0, '분해 재사용', '', ''),
  ('5 전장', 'AC 전원 코드 (Kobra 순정)', 'AC 인렛용', 'Kobra 분해', 1, 0, '분해 재사용', '', ''),
  ('5 전장', '모터·스위치 케이블, 전원선 (Kobra)', '모터 XH 케이블, 리밋 케이블, PSU/베드 전원선 AWG18', 'Kobra 분해', 1, 0, '분해 재사용', '', ''),
- ('1 베이스/Z 컬럼', '나사·너트 M2.5~M5 (Kobra 2대 분해분)', '모터 기둥 M3x16 x8, AC 인렛 M3x10+너트 x2, 어댑터 보드 M3x6 x2, 리밋 스위치는 원래 나사, 나머지 M3/M4/M5', 'Kobra 분해', 1, 0, '분해 재사용', '모자라면 미스미 CB3-□ (개당 약 150원)', ''),
  ('5 전장', '끝단 케이블 (Kobra 모터·리밋·팬 선 이어 씀)', '손목모터 4선 = Kobra X모터 케이블, 스위치 = 리밋 케이블, 서보 3선 = 헤드 하네스 팬/히터 선', 'Kobra 분해', 1, 0, '분해 재사용', '움직이는 구간이라 끊어지면 미스미 E-GR1000-TRVV 0.2mm2 x 10C (약 1만 원)로 교체', ''),
  ('5 전장', '케이블타이 / 스파이럴 튜브 (Kobra 분해분)', '', 'Kobra 분해', 1, 0, '분해 재사용', '', ''),
  ('1 베이스/Z 컬럼', '필라멘트 PETG 약 1.5 kg + TPU 소량', '모든 구조 부품', '3D프린트', 1, 0, '사용자 기준 무료', '프린트 비용 0으로 계산', ''),
@@ -114,7 +113,8 @@ for col in ('C', 'E'):
     ws0.conditional_formatting.add(f'{col}13', FormulaRule(formula=[f'${col}$9>$B$11'], fill=PatternFill('solid', fgColor='FFC7CE')))
 for a_ in ('A11', 'A12', 'A13', 'C12', 'C13', 'E12', 'E13'): ws0[a_].font = Font(name=F, bold=a_ in ('A13', 'C13', 'E13'))
 notes = ['메모',
- '- 6001 베어링을 BGHK 홀더에서 빼기 어려우면 6001ZZ 4개 구매 (약 1만 원). 직렬은 5만 원 안, 5절은 약 5.3만 원으로 조금 넘습니다.',
+ '- 6001ZZ 4개는 구매 (미스미 B6001ZZ). 회사재고 BGHK 홀더에서는 베어링을 뺄 수 없음 (사용자 확인 2026-12-09).',
+ '- V5.2: 모든 체결 나사·너트를 모델에 넣었고 BOM 의 "체결 ..." 줄이 용도별 수량입니다 (analysis/check_fasteners.py 로 구멍·머리 자리 검사). Kobra 분해 나사 호칭별 합계는 "Kobra 분해 목록" 시트.',
  '- 5절 팔꿈치·끝단 수동 관절 = Kobra 여분 V휠에서 뺀 625ZZ 6개 + Kobra 나일론 너트 + 미스미 M5 볼트 CB5-40/60/80 (Kobra V휠 볼트는 짧음. 회사재고 힌지핀 Ø6은 626 구매가 필요해 쓰지 않음). 직렬과 5절을 둘 다 만들면 공통 전장품을 한 번만 사면 됩니다.',
  '- 나사·끝단 케이블·케이블타이는 Kobra 2대 분해품으로 0원 처리 (사용자 요청 2026-12-09). 끝단 케이블이 끊어지면 미스미 10심 로봇 케이블로 교체.',
  '- 구매품 형번은 미스미 (misumi-ec.com) 기준: CB = 육각 구멍붙이 볼트 강, HNT3 = 육각 너트, C-WSSA = 평와셔. "(확인)" 표시는 주문 전에 사양을 다시 볼 것. 열압입 인서트·강압 모듈·저항은 미스미에 맞는 값싼 품목이 없어 시판품.',
@@ -134,12 +134,12 @@ KW = [5, 26, 40, 10, 7, 7, 36, 52]
 for i, h in enumerate(KH, 1):
     c = wk.cell(4, i, h); c.font = Font(name=F, bold=True, color='FFFFFF'); c.fill = HF; c.border = B
     c.alignment = Alignment(horizontal='center', wrap_text=True); wk.column_dimensions[get_column_letter(i)].width = KW[i - 1]
-for n, k in enumerate(KD.KOBRA):
+for n, k in enumerate(KD.all_rows()):
     r = 5 + n
-    for i, v in enumerate([n + 1, KD.AREAS[k['area']], k['part'], k['have'], k['serial'], k['fivebar'], k['use'], k['note']], 1):
+    for i, v in enumerate([n + 1, KD.AREAS[k['area']], k['part'], k['have'] if k['have'] is not None else '분해분', k['serial'], k['fivebar'], k['use'], k['note']], 1):
         c = wk.cell(r, i, v); c.border = B; c.font = Font(name=F, size=10)
         c.fill = PatternFill('solid', fgColor='DDEBF7' if k['area'] % 2 == 0 else 'FFFFFF'); c.alignment = Alignment(vertical='center', wrap_text=i in (2, 3, 7, 8))
-r = 6 + len(KD.KOBRA)
+r = 6 + len(KD.all_rows())
 wk.cell(r, 2, '분해 안 해도 되는 것').font = Font(name=F, bold=True); wk.cell(r, 3, KD.SKIP).font = Font(name=F, size=10)
 wk.merge_cells(start_row=r, start_column=3, end_row=r, end_column=8); wk.cell(r, 3).alignment = Alignment(wrap_text=True); wk.row_dimensions[r].height = 30
 wk.freeze_panes = 'C5'

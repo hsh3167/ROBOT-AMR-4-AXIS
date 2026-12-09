@@ -51,9 +51,6 @@ KOBRA = [
     dict(area=6, part='모터 케이블 (XH)', have=8, serial=4, fivebar=4, use='모터 4개', note='모터에 붙은 채로'),
     dict(area=6, part='리밋 케이블', have=4, serial=4, fivebar=4, use='원점 스위치 4개', note=''),
     dict(area=6, part='PSU/베드 전원선 AWG18', have=2, serial=1, fivebar=1, use='PSU -> 비상정지 -> 보드', note='베드 히터 선 길이가 넉넉함'),
-    dict(area=6, part='나사 M3x16', have=40, serial=10, fivebar=10, use='모터 기둥 8 + 클램프 2', note='보유 수 추정'),
-    dict(area=6, part='나사 M3x6~10 + 너트', have=40, serial=4, fivebar=4, use='AC 인렛 2 + 어댑터 보드 2', note='보유 수 추정'),
-    dict(area=6, part='나사 M5 (10~30) + 너트', have=30, serial=12, fivebar=12, use='바닥판 6, 컬럼 발 4, 윗캡 2', note='보유 수 추정'),
     dict(area=6, part='케이블타이 / 스파이럴 튜브', have=1, serial=1, fivebar=1, use='배선 정리', note='남는 것 전부'),
 ]
 
@@ -61,5 +58,34 @@ SKIP = ('Y 모터 (사용 안 함), 핫엔드·익스트루더 (팬 선만 씀),
         'X·Y 벨트·풀리, 베드 자석 시트. 위 목록 외에는 분해할 필요 없음')
 
 
+def _screws():
+    """out/<robot>/bom.csv 의 '체결 ... (Kobra 분해)' 줄을 호칭별로 모음 (V5.2: 나사를 모델에 다 넣었으므로 수량은 모델 기준)"""
+    import csv, os, re
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'out')
+    cnt, use = {}, {}
+    for robot in ('serial', 'fivebar'):
+        f = os.path.join(root, robot, 'bom.csv')
+        if not os.path.exists(f):
+            continue
+        for r in csv.DictReader(open(f, encoding='utf-8-sig')):
+            m = re.match(r'체결 (셀프탭 )?(너트 M[\d.]+( 나일론)?|M[\d.]+x\d+)( \+ 너트)? \(Kobra 분해\) - (.*)', r['품목'])
+            if r['출처'] != 'Kobra' or not m:
+                continue
+            k = (m[1] or '') + m[2]
+            cnt.setdefault(k, {'serial': 0, 'fivebar': 0})[robot] += int(r['모델 개수'])
+            use.setdefault(k, set()).add(m[5].split(' (')[0])
+    key = lambda k: (('너트' in k), float(re.search(r'M([\d.]+)', k)[1]), int(re.search(r'x(\d+)', k)[1]) if 'x' in k else 0)
+    out = []
+    for k in sorted(cnt, key=key):
+        u = sorted(use[k]); txt = ', '.join(u[:4]) + (f' 외 {len(u) - 4}곳' if len(u) > 4 else '')
+        out.append(dict(area=6, part=('나사 ' if '너트' not in k else '') + k, have=None, serial=cnt[k]['serial'], fivebar=cnt[k]['fivebar'],
+                        use=txt, note='모델에 넣은 수량. 길이가 없으면 한 단계 긴 것을 머리 자리 깊이로 맞추거나 미스미 CB3/CB4/CB5'))
+    return out
+
+
+def all_rows():
+    return KOBRA + _screws()
+
+
 def for_robot(robot):
-    return [dict(k, area=AREAS[k['area']], need=k[robot]) for k in KOBRA if k[robot] > 0]
+    return [dict(k, area=AREAS[k['area']], need=k[robot], have=k['have'] if k['have'] is not None else '분해분') for k in all_rows() if k[robot] > 0]

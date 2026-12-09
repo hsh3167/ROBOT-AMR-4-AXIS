@@ -100,7 +100,7 @@ def servo_35kg():
         for ey in (-5, 5):
             ear -= cyl(1.1, 5, ex, ey, s['ear_z'] - 1)
     body += ear
-    body += cyl(6, 2, 0, 0, -2) + cyl(2.9, 4, 0, 0, -6)                # 출력 스플라인
+    body += cyl(6, 2, 0, 0, -2) + cyl(2.9, 4, 0, 0, -6) - cyl(1.25, 10, 0, 0, -6.5)   # 출력 스플라인 (가운데 M3 암나사)
     return body
 
 
@@ -173,9 +173,14 @@ def adapter_board():
     return b
 
 
+BUCK_HOLES = [(-23.5, 10.0), (23.5, -10.5), (-23.5, -10.0), (23.5, 10.5)]   # XL4015 모듈 구멍 Ø3 (가정, 실물 확인)
+
+
 def buck_module():
     """24V -> 6.8V 강압 모듈 (XL4015 5A급 가정 54x26x14). 원점 = 바닥 중심"""
-    b = box(-27, 27, -13, 13, 0, 1.6) + cyl(5, 10, -14, 0, 1.6) + box(2, 14, -6, 6, 1.6, 8) + box(18, 26, -8, 8, 1.6, 12)
+    b = box(-27, 27, -13, 13, 0, 1.6) + cyl(5, 10, -14, 0, 1.6) + box(2, 14, -6, 6, 1.6, 8) + box(18, 26, -7, 7, 1.6, 12)
+    for hx, hy in BUCK_HOLES:
+        b -= cyl(1.6, 4, hx, hy, -1)
     return b
 
 
@@ -280,6 +285,8 @@ def kobra_psu():
     for sx in (-1, 1):                                                                # 장착 M4 x4 (아랫면, 가정)
         for sy in (-1, 1):
             b -= cyl(2.0, 8, sx * (L / 2 - 30), sy * 12.5, -1)
+    for sx in (-1, 1):                                                                # V5.2: 옆(-y 면) M4 x2 (받침 브래킷용, 가정)
+        b -= Pos(sx * (L / 2 - 40), -T / 2 - 1, 45) * Rot(-90, 0, 0) * Cylinder(1.65, 8, align=(Align.CENTER, Align.CENTER, Align.MIN))
     return b
 
 
@@ -418,6 +425,8 @@ def mold_spring():
 def t8_nut():
     """Kobra POM 안티백래시 너트 (플랜지 Ø22, 나사 피치 20 가정). 원점 = 플랜지 윗면, 몸체 -z"""
     n = cyl(11, 3.5, z=-3.5) + cyl(7, 15, z=-15) + cyl(6, 10, z=-25)
+    for sx in (-1, 1):
+        n -= cyl(1.25, 5, sx * 8.0, 0, -4.5)          # V5.2: 플랜지 M3 구멍 2개 (피치 16 가정, POM 셀프탭)
     return n - cyl(4, 40, z=-30)
 
 
