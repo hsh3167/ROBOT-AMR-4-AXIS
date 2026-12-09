@@ -1,0 +1,576 @@
+"""V5 = V4 저가형 보강판 (2026-12-09): 그리퍼 전면 재설계, 손목 브래킷·모터 브래킷·관절 캡 보강, 조립 불가 부분 수정.
+변경 목록: analysis/design_review_v5.md.  V4 원본: cad/build_v4.py
+
+V4 저가형 직렬 SCARA (예산 5만 원 이하, 구조 부품 전부 3D프린트).
+  python cad/build_v5.py      -> out/serial/ (STEP 조립체, 바디별 STL, bodies.json, bom.csv)
+V3와 같은 작업영역(로봇 앞쪽 x±150, y110~280 + 오른쪽 옆 내려놓는 자리)을 유지하면서. 단독형: 책상 위 설치 (AMR 없음)
+  - 알루 가공품을 모두 PETG 프린트로 (링크는 속이 빈 박스 단면)
+  - 관절축 = 회사재고 숄더볼트 Ø12 (고정) + 6001 2개 (회사재고 BGHK 홀더에서 분해), 로크너트 M10 (회사재고)
+    볼트가 링크 무게(모멘트)를 받고, 모터는 링크 위 프린트 브래킷에 거꾸로 달려 토크만 전달
+  - Z 가이드 = Kobra Z 기둥 알루 프로파일 (2040 가정) + Kobra POM V휠 4개 (Ø20 샤프트·부시 없음)
+  - 전장 인클로저 벽을 8 mm로 두껍게 해 컬럼 발을 받치는 구조체로 사용
+바디: base / carriage / link1 / link2 / tool / jawL / jawR (V3와 같은 프레임 규칙)
+"""
+import csv, json, math, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build123d import *
+import lib
+from lib import cyl, box, rbox, holes, STOCK, KOBRA, BUY, MAKE
+from params import COMMON as C, SERIAL4 as S, FIVEBAR4 as F
+from build import Body, home_switch, bearing6001
+from gripper_v5 import gripper_v5, wrist_bracket, WR_BOLT
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+PRINT = 'PETG 3D프린트'
+VENDOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vendor')
+
+
+def params(A=None):
+    A = A or S
+    P = dict(C); P.update(col_x=0.0, col_y=A['col_y'], front_y=A['deck_front'], enc_t=A['enc_t'])
+    y1 = A['col_y'] - 24.0 - (C['zprof_d'] - 20.0)          # 인클로저 앞벽 바깥면 (컬럼 발 뒤). 4040이면 20 뒤로
+    P['enc_y'] = (y1 - C['enc_d'], y1)
+    P['base_y'] = (y1 - C['enc_d'] - 6, A['base_front'])
+    g0 = y1 - C['enc_d'] - C['gplate_back']
+    P['gplate_y'] = (g0, g0 + C['gplate'])                  # 바닥판 (Kobra 베드 알루판) y 범위
+    P['desk_z'] = -C['base_t'] - C['gplate_t'] - C['foot_t']   # 책상 윗면 z
+    return P
+
+
+# ---------------------------------------------------------------- 공용 부품 형상
+def shoulder_bolt(L):
+    """회사재고 숄더볼트 Ø12 x L (머리 Ø18 x 9, 나사 M10 x 16.4). 원점 = 어깨 시작(머리 아랫면), 어깨는 +z"""
+    return cyl(9, 9, z=-9) - cyl(4, 6, z=-9.5) + cyl(6, L) + cyl(5, 16.4, z=L)
+
+
+def locknut_m10():
+    """회사재고 로크너트 M10 (맞변 17, 높이 10 가정). 원점 = 아랫면"""
+    return Pos(0, 0, 5) * extrude(RegularPolygon(9.8, 6), 5, both=True) - cyl(5, 12, z=-1)
+
+
+WHEEL_X = 20.0 + 9.8   # 휠 중심 x = 프로파일 옆면(2040 가정 ±20) + 9.8 (V-slot 표준 휠 간격 59.6의 절반 - 20). 편심너트로 ±0.75 조정
+
+
+def pom_wheel():
+    """Kobra Z축 POM V휠 (확인: Ø약 24 x 10.2, V 끝 폭 6, 625ZZ 베어링 2개, Kobra2MaxInsights 'axes').
+    V 측면 45° 가정 -> 옆면 반경 약 9.9. 원점 = 휠 중심, 축 = y"""
+    w = cyl(12, 6, z=-3)
+    w += Pos(0, 0, 3) * Cone(12, 9.9, 2.1, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    w += Pos(0, 0, -5.1) * Cone(9.9, 12, 2.1, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    w -= cyl(8, 10.4, z=-5.2)                                         # 625ZZ 2개 자리 (Ø16)
+    w += cyl(8, 10.2, z=-5.1) - cyl(2.5, 12, z=-6)                    # 625ZZ (외경 16, 내경 5)
+    return Rot(90, 0, 0) * w
+
+
+def joint_stack(body, x, z0, L, label_tag):
+    """고정측 관절 부품: 숄더볼트 (어깨 시작 = z0 - 12, 위로), 6001 2개, 내륜 스페이서, 와셔, 로크너트.
+    6001 아랫면 = z0 + 0.5. 반환: 나사 끝 z"""
+    zb = z0 - 12.0
+    body.add(f'관절축: 숄더볼트 Ø12x{L:.0f} (회사재고, 머리 아래에서 삽입)', Pos(x, 0, zb) * shoulder_bolt(L), STOCK)
+    lab = '6001 베어링 (회사재고 BGHK6001DD-30에서 분해, 또는 6001ZZ 구매)'
+    b0 = z0 + 0.5
+    stack = (zb + L) + 0.5 - b0                                   # 어깨 끝보다 0.5 높게 -> 너트가 내륜을 조임
+    sp = stack - 16
+    body.add(lab, bearing6001(x, 0, b0), STOCK)
+    body.add(lab, bearing6001(x, 0, b0 + 8 + sp), STOCK)
+    body.add('내륜 스페이서 Ø12/Ø16 (3D프린트)', cyl(8, sp, x, 0, b0 + 8) - cyl(6, sp + 2, x, 0, b0 + 7), MAKE)
+    body.add('베어링 받침 랜드 Ø16 (판 일체, 0.5 mm)', cyl(8, 0.5, x, 0, z0) - cyl(6, 2, x, 0, z0 - 1), MAKE)
+    zt = b0 + stack
+    body.add('평와셔 M10 강 (Ø10.5/Ø20 x 2t, 구매 나사 보충) - V4 프린트 1 mm 와셔 대체', cyl(10, 2, x, 0, zt) - cyl(5.25, 3, x, 0, zt - 0.5), BUY)
+    body.add('로크너트 M10 (회사재고)', Pos(x, 0, zt + 2) * locknut_m10(), STOCK)
+    return zb + L + 16.4, zt
+
+
+def hub_with_bearings(z0, top, clamp_from):
+    """회전측 허브 (링크 일체): Ø48, 아래에서 6001 2개 압입 (Ø28), 바깥륜 턱, 위는 Ø25 구멍으로 열려 있어
+    17 mm 소켓으로 로크너트를 조일 수 있음. 모터축 클램프는 별도 캡 (M3 x4 + 인서트로 허브 윗면에 고정).
+    반환: (허브, 캡, 캡 바닥 z)"""
+    stack_top = z0 + 0.5 + 23.0                                    # 6001 2개 + 스페이서 윗면 (= 바깥륜 턱)
+    zc = clamp_from - 2.0                                          # 캡 바닥 (볼트 나사 끝보다 위)
+    h = cyl(24, zc - (z0 + 1), z=z0 + 1)
+    h -= cyl(14, stack_top - z0 + 0.5, z=z0 - 0.5)                 # 바깥륜 압입 Ø28
+    h -= cyl(12.5, zc - stack_top + 1, z=stack_top - 0.01)         # 소켓 구멍 Ø25 (턱 = 반경 12.5~14 링)
+    bolt_pts = CAP_BOLTS
+    h = holes(h, bolt_pts, 4.0, zc - 8, zc + 1)                    # M3 인서트 구멍 (소켓 구멍 Ø25까지 벽 2.5)
+    # V5: 플랜지 Ø46 (링크 팔 쪽 x>19.5는 잘라냄), 볼트 3개를 팔 반대쪽에 -> 구멍 바깥 벽 1.3 -> 4.8 mm
+    cap = (cyl(23, 6, z=zc) - box(19.5, 30, -30, 30, zc - 1, zc + 7)) + cyl(13, top - zc - 6, z=zc + 6)
+    cap -= cyl(6, 1.6, z=zc - 0.01)                                # 볼트 나사 끝 여유
+    cap -= cyl(2.55, top - zc + 1, z=zc)                           # 모터축 Ø5
+    cap -= box(-0.75, 0.75, 2, 14, clamp_from + 2, top + 1)        # 클램프 슬릿
+    cap = holes(cap, bolt_pts, 3.4, zc, zc + 6)
+    return h, cap, zc
+
+
+CAP_BOLTS = [(17 * math.cos(math.radians(q)), 17 * math.sin(math.radians(q))) for q in (60, 180, 300)]
+
+
+def box_link(x0, x1, w, z0, z1, wall):
+    """속이 빈 박스 단면 링크 (프린트: 벽 = 외곽 둘레 여러 겹 + 내부 채움 없음 가정)"""
+    a = box(x0, x1, -w / 2, w / 2, z0, z1)
+    return a - box(x0 + wall + 6, x1 - wall - 6, -w / 2 + wall, w / 2 - wall, z0 + wall, z1 - wall)
+
+
+def post_bolts(px, py, w=20.0, d=None):
+    d = d or w
+    return [(px + sx * (w / 2 - 4.5), py + sy * (d / 2 - 4.5)) for sx in (-1, 1) for sy in (-1, 1)]
+
+
+def motor_post(post_xy, z0, z1, post_w=20.0, foot=None):
+    """V5: 기둥만 (윗면 M3 인서트 x4). foot = (x0, x1, y0, y1) 이면 발판 4t + M3 x4 (위에서 판의 인서트로)"""
+    px, py = post_xy
+    post = box(px - post_w / 2, px + post_w / 2, py - post_w / 2, py + post_w / 2, z0, z1 - 6)
+    post = holes(post, post_bolts(px, py, post_w), 4.0, z1 - 6 - 8, z1 - 6)
+    if foot:
+        fx0, fx1, fy0, fy1 = foot
+        f = rbox(fx0, fx1, fy0, fy1, z0, z0 + 4, 3)
+        fp = [(fx0 + 4.5, fy0 + 4.5), (fx1 - 4.5, fy0 + 4.5), (fx0 + 4.5, fy1 - 4.5), (fx1 - 4.5, fy1 - 4.5)]
+        post += holes(f, fp, 3.4, z0, z0 + 4)
+    return post
+
+
+def motor_plate(post_xy, motor_xy, plate_z0, plate_z1, post_w=20.0):
+    """V5: 모터 장착판 (기둥과 분리). 모터를 작업대 위에서 먼저 판 아래에서 M3 x4로 달고, 판째로 내려 모터축을 클램프 캡에 넣은 뒤
+    기둥 윗면에 위에서 M3 x4. (V4는 일체형이라 모터 나사를 허브 위 19 mm 틈에서 아래로 넣어야 했음 -> 공구가 안 들어감)"""
+    px, py = post_xy; mx, my = motor_xy
+    xs = (min(px - post_w / 2, mx - 25), max(px + post_w / 2, mx + 25))
+    ys = (min(py - post_w / 2, my - 25), max(py + post_w / 2, my + 25))
+    plate = rbox(xs[0], xs[1], ys[0], ys[1], plate_z0, plate_z1, 5) - cyl(11.5, 20, mx, my, plate_z0 - 1)
+    plate = holes(plate, [(mx + sx * 15.5, my + sy * 15.5) for sx in (-1, 1) for sy in (-1, 1)], 3.4, plate_z0, plate_z1)
+    return holes(plate, post_bolts(px, py, post_w), 3.4, plate_z0, plate_z1)
+
+
+def enclosure4(b, P):
+    """전장 인클로저 = 구조 프레임. PETG 8 mm 벽, 바닥 플랜지를 베이스판에, 앞벽을 컬럼 발에 볼트 체결."""
+    x0, x1 = P['enc_x']; y0, y1 = P['enc_y']; h = P['enc_h']; t = P['enc_t']
+    shell = rbox(x0, x1, y0, y1, 0, h, 6) - rbox(x0 + t, x1 - t, y0 + t, y1 - t, -1, h + 1, 3)
+    shell -= Pos(x0 + 1, (y0 + y1) / 2, 75) * Rot(0, 90, 0) * Cylinder(38, 20)
+    for k in (-1, 0, 1):                                                              # 팬 그릴 (벽 일체 살 3개)
+        shell += box(x0, x0 + 2.5, (y0 + y1) / 2 + k * 19 - 1.5, (y0 + y1) / 2 + k * 19 + 1.5, 37, 113)
+    lid_pts = [(x0 + t / 2, y0 + 30), (x1 - t / 2, y0 + 30), (x0 + t / 2, y1 - 30), (x1 - t / 2, y1 - 30)]
+    shell = holes(shell, lid_pts, 4.0, h - 9, h)                                     # 뚜껑 M3 인서트 x4
+    for i in range(7):
+        shell -= box(x1 - t - 1, x1 + 1, y0 + 20 + i * 12, y0 + 26 + i * 12, 40, 120)
+    shell += box(x0, x1, y0, y1, 0, 4) - box(x0 + 14, x1 - 14, y0 + 14, y1 - 14, -1, 5)
+    shell -= Pos(112, y0 + t / 2, 30) * Rot(90, 0, 0) * Cylinder(7.8, t + 2)      # 뒷벽: PSU 24V 입력선 구멍 (보드 마운트판 오른쪽 밖)
+    b.add('전장 인클로저 본체 = 구조 프레임 (PETG 3D프린트, 벽 8 mm)', shell, MAKE, note='앞벽이 컬럼 발을 받침. 2~3분할 인쇄 후 볼트 결합')
+    ex, ey = -60, y1 - 30
+    lid = rbox(x0, x1, y0, y1, h, h + 3, 6) - cyl(11.2, 10, ex, ey, h - 2)
+    lid = holes(lid, lid_pts, 3.4, h, h + 3)
+    for i in range(6):
+        lid -= box(14 + i * 18, 20 + i * 18, y0 + 20, y1 - 20, h - 1, h + 4)
+    glands = [(-105, y1 - 16), (-20, y1 - 16), (0, y1 - 16)]
+    for gx, gy in glands:
+        lid -= cyl(7.8, 10, gx, gy, h - 2)
+    rib = rbox(x0 + t + 0.3, x1 - t - 0.3, y0 + t + 0.3, y1 - t - 0.3, h - 6, h, 3) - rbox(x0 + t + 4.3, x1 - t - 4.3, y0 + t + 4.3, y1 - t - 4.3, h - 7, h + 1, 2)
+    rib += cyl(17, 8, ex, ey, h - 8) - cyl(11.2, 10, ex, ey, h - 9)
+    rib += box(ex - 2, ex + 2, y0 + t + 2, y1 - t - 2, h - 6, h) - cyl(11.2, 10, ex, ey, h - 9)
+    for gx, gy in glands:
+        rib -= cyl(9.0, 10, gx, gy, h - 9)
+    lid += rib
+    b.add('인클로저 뚜껑 (3D프린트 PETG 3t + 안쪽 테두리 리브 4x6, 버섯 스위치 보스)', lid, MAKE,
+          note='V5: 버섯 스위치를 손바닥으로 칠 때 뚜껑이 휘지 않게 안쪽 리브. 리브가 벽 안쪽에 끼워져 뚜껑 위치도 잡힘')
+    b.add('비상정지 버섯 스위치 NC 22 mm (구매)', Pos(ex, ey, h + 3) * lib.estop(), BUY)
+    pcb, comp, mb_holes, mb_con = lib.trigorilla_board()
+    bw, bh = lib.MB_W, lib.MB_H
+    mp = box(-bw / 2 - 10, bw / 2 + 10, y0 + t, y0 + t + 3, 75 - bh / 2 - 8, 75 + bh / 2 + 8)
+    b.add('보드 마운트판 + 스탠드오프 일체 (3D프린트)', mp, MAKE)
+    # 보드: 부품면이 앞(+y), 전원 단자가 위(뚜껑 쪽), 리본 커넥터(E-CON/X-CON)가 오른쪽(+x), USB가 왼쪽
+    T = Pos(0, y0 + t + 3 + 8, 75) * Rot(0, 0, 180) * Rot(90, 0, 0)
+    so = Part()
+    for hx, hy in mb_holes:
+        so += T * (cyl(3.5, 8, hx, hy, -8) - cyl(1.25, 9, hx, hy, -8.5))      # V5: 스탠드오프 Ø6 -> Ø7 (벽 1.75 -> 2.25)
+    b.add('보드 마운트판 + 스탠드오프 일체 (3D프린트)', so, MAKE)
+    b.add(f'메인보드 Trigorilla Spe A (Kobra 보드 A, {bw:.0f}x{bh:.0f} 사진 축척 추정)', T * pcb, KOBRA,
+          note='공개 3D 모델 없음. 커넥터 핀 피치로 사진 축척(0.145 mm/px)을 잡아 위치 재현. 오른쪽 위 구멍은 가정')
+    b.add('보드 커넥터·방열판·부품 (사진 기준 배치)', T * comp, KOBRA)
+    b.add('보드 팬 80x80 24V (Kobra)', Pos(x0 + t, (y0 + y1) / 2, 75) * Rot(0, 90, 0) * lib.fan80(), KOBRA)
+    bush = Pos(112, y0 - 1.5, 30) * Rot(90, 0, 0) * Cylinder(10.1, 3) + Pos(112, y0 + t / 2, 30) * Rot(90, 0, 0) * Cylinder(7.7, t)
+    bush -= Pos(112, y0 + 2, 30) * Rot(90, 0, 0) * Cylinder(4, t + 10)
+    b.add('24V 입력 부싱 (TPU 3D프린트, 뒷벽, PSU 24V 선)', bush, MAKE)
+    gl = Part()
+    for gx, gy in glands:
+        gl += cyl(10.1, 8, gx, gy, h + 3) + cyl(7.1, 10, gx, gy, h - 7)
+    b.add('케이블 부싱 x3 (TPU 3D프린트)', gl, MAKE)
+
+
+def z_carriage(c, A):
+    """캐리지 뒤쪽 Z 휠 판 + Kobra V휠 4개 + T8 너트 (직렬/5절 공통)"""
+    cy = A['col_y']; dt = A['deck_t']; zx, zy = A['zscrew']
+    wp = box(-42, 42, cy + 11.5, cy + 21.5, -20, 70)
+    for wx in (-1, 1):
+        for wz in A['wheel_z']:
+            wp -= Pos(wx * WHEEL_X, cy + 16, wz) * Rot(90, 0, 0) * Cylinder(2.6, 14)
+    c.add('Z 휠 판 (PETG 3D프린트 10t)', wp, MAKE, note='캐리지 판과 한 몸 L자로 출력 (옆으로 눕혀서). 따로 뽑으면 M4 x4 + 인서트로 결합')
+    for wx in (-1, 1):
+        for wz in A['wheel_z']:
+            c.add('POM V휠 + 625 베어링 (Kobra 재사용)', Pos(wx * WHEEL_X, cy, wz) * pom_wheel(), KOBRA,
+                  note='한쪽 2개는 Kobra 편심너트로 예압')
+            c.add('휠 스페이서 / 편심너트 (Kobra 재사용)', Pos(wx * WHEEL_X, cy + 8.3, wz) * Rot(90, 0, 0) * (cyl(4, 6.4, z=-3.2) - cyl(2.5, 8, z=-4)), KOBRA)
+    c.add('T8 안티백래시 너트 (Kobra)', Pos(zx, zy, -dt) * lib.t8_nut(), KOBRA,
+          note='M3 x2 (피치 20) 구멍은 Ø4.2로 크게: 리드스크루 흔들림을 너트가 따라가도록 살짝 풀어 둔 채 위아래 왕복 후 조임')
+
+
+def base4(P, A, zc_min, zc_max):
+    """베이스판 + Kobra 프로파일 컬럼 + Z 구동 + 인클로저 (직렬/5절 공통)"""
+    cy = A['col_y']; zx, zy = A['zscrew']
+    base = Body('base')
+    H = P['col_h'] = zc_max + 70 + 4 + 17                     # 휠 판 윗면 + 스톱 여유 4 + 스토퍼 17
+    x0, x1 = P['base_x']; y0, y1 = P['base_y']; t = P['base_t']
+    plate = rbox(x0, x1, y0, y1, -t, 0, 8)
+    gb = [(sx * 120, yy) for sx in (-1, 1) for yy in (y0 + 15, (y0 + y1) / 2, y1 - 15)]   # 바닥판 체결 M5 x6
+    plate = holes(plate, gb, 5.5, -t, 0)
+    base.add('베이스판 (PETG 3D프린트 10t)', plate, MAKE,
+             note=f'{x1 - x0:.0f}x{y1 - y0:.0f}: 베드 {max(x1 - x0, y1 - y0):.0f} mm 이상이면 한 장, 작으면 2분할 + 겹침 이음. 바닥판에 M5 x6 (너트 아래)')
+    dd = C['zprof_d'] - 20.0; pn = '2040' if dd == 0 else '4040'
+    foot = box(-45, 45, P['enc_y'][1], cy + 10, 0, 60) - box(-20.2, 20.2, cy - 10.2 - dd, cy + 10.2, 10, 61)
+    base.add('컬럼 발 (PETG 3D프린트, 인클로저 앞벽과 볼트 체결)', foot, MAKE, note='프로파일은 옆에서 M5 볼트 + Kobra T너트 x4로 고정, 발은 베이스판에 M5 x4')
+    prof = box(-20, 20, cy - 10 - dd, cy + 10, 10, H)
+    for sx in (-1, 1):
+        for sy_ in ((0,) if dd == 0 else (0, -20)):
+            prof -= box(sx * 20 - 3, sx * 20 + 3, cy + sy_ - 5.5, cy + sy_ + 5.5, 9, H + 1)   # 휠이 도는 V홈 (근사, 휠은 y=cy 홈)
+    for gx in (-10, 10):
+        for yf in (cy + 10, cy - 10 - dd):
+            prof -= box(gx - 3, gx + 3, yf - 3, yf + 3, 9, H + 1)
+    base.add(f'Z 기둥: Kobra Z축 세로 기둥 알루 V슬롯 프로파일 ({pn} 추정, {H - 10:.0f} mm로 절단, 재사용)', prof, KOBRA,
+             note='단면은 공개 자료 없음. 2040/4040 모두 휠이 타는 두 면 간격 40이라 캐리지 동일, 4040이면 params zprof_d=40')
+    cap = box(-36, 36, cy - 10 - dd, cy + 36, H, H + 10)
+    cap = holes(cap, [(sx * 30, cy + 16) for sx in (-1, 1)], 4.2, H, H + 10)   # 스토퍼 M5 탭
+    base.add('컬럼 윗캡 (PETG 3D프린트)', cap, MAKE, note='프로파일 끝 중심 구멍에 M5 x2 (탭)')
+    for sx in (-1, 1):
+        base.add('우레탄 스토퍼 C-USLH10 (Z 상단, 회사재고)', Pos(sx * 30, cy + 16, H) * Rot(180, 0, 0) * lib.stopper_c_uslh10(), STOCK)
+    for bx in (-32.0, -12.0):                                 # 아래 스토퍼 (Z 모터를 피해 왼쪽)
+        zb_ = zc_min - 20 - 4 - 17
+        base.add('Z 하단 스토퍼 받침 (PETG 3D프린트)', holes(box(bx - 8, bx + 8, cy + 10, cy + 24, 0, zb_), [(bx, cy + 17)], 4.2, zb_ - 10, zb_), MAKE)
+        base.add('우레탄 스토퍼 C-USLH10 (Z 하단, 회사재고)', Pos(bx, cy + 17, zb_) * lib.stopper_c_uslh10(), STOCK)
+    base.add('Z 원점 스위치 (Kobra 필라멘트 센서 #1, 캡 아래)', Pos(0, cy + 23, H) * Rot(180, 0, 0) * lib.filament_sensor(), KOBRA)
+    mf = C['zmotor_face']
+    zb = rbox(zx - 27, zx + 27, zy - 22, zy + 22, mf, mf + 6, 4) - cyl(11.5, 10, zx, zy, mf - 2)
+    zb = holes(zb, [(zx + sx * 15.5, zy + sy * 15.5) for sx in (-1, 1) for sy in (-1, 1)], 3.4, mf, mf + 6)
+    zb += box(zx - 27, zx - 22, zy - 22, zy + 22, 0, mf) + box(zx + 22, zx + 27, zy - 22, zy + 22, 0, mf)   # 다리 = 모터 양옆
+    base.add('Z 모터 브래킷 (PETG 3D프린트)', zb, MAKE)
+    base.add('Z 모터 (Kobra Z모터 #3, 축 위)', Pos(zx, zy, mf) * lib.nema17_kobra(), KOBRA)
+    cz = mf + 12
+    base.add('강성 커플러 5-5 (Kobra Z축 순정)', cyl(9, 25, zx, zy, cz) - cyl(2.5, 27, zx, zy, cz - 1), KOBRA,
+             note='모터축 Ø5 + 리드스크루 원래 끝의 Ø5 저널. 커플러가 5-5라 리드스크루는 원래 아래 끝(Ø5 가공부)을 살려서 자름')
+    ls0, ls1 = cz + 25, H - 15
+    lsc = cyl(2.5, 12.5, zx, zy, cz + 12.5) + cyl(4, ls1 - ls0, zx, zy, ls0)
+    base.add(f'T8x8 리드스크루 (Kobra, 아래 Ø5 저널 포함 {ls1 - cz - 12.5:.0f}mm로 절단, 윗끝 자유)', lsc, KOBRA,
+             note='윗끝 베어링 없음 (의도): 아래 강성 커플러 + 캐리지 너트 2점 지지. 위 베어링을 더하면 과구속으로 걸림. 자른 끝은 모따기')
+    enclosure4(base, P)
+    # 단독형 바닥판: Kobra 베드 알루판 3t 430x430 1장 (재사용, 약 1.5 kg) = 넓은 발판 + 밸러스트. 뒤쪽에 Kobra PSU를 세워 고정
+    gy0, gy1 = P['gplate_y']; gt = C['gplate_t']; zt = -t
+    gp = box(-C['gplate'] / 2, C['gplate'] / 2, gy0, gy1, zt - gt, zt)
+    gp = holes(gp, gb, 5.5, zt - gt - 1, zt + 1)
+    corners = [(sx * 195, yy) for sx in (-1, 1) for yy in (gy0 + 20, gy1 - 20)]
+    gp = holes(gp, corners, 6.5, zt - gt - 1, zt + 1)
+    base.add('바닥판: Kobra 베드 알루판 3t 430x430 (재사용, 1장)', gp, KOBRA,
+             note='넘어짐 방지용 넓은 발판 + 밸러스트. 원래 베드 구멍 그대로, 베이스판 M5 x6만 추가 드릴. 모서리 Ø6.5 x4 = 책상 고정용 (선택)')
+    feet = Part()
+    for cx_, cy_ in corners:
+        feet += cyl(12, C['foot_t'], cx_, cy_, zt - gt - C['foot_t']) - cyl(3.3, C['foot_t'] + 2, cx_, cy_, zt - gt - C['foot_t'] - 1)
+    base.add('미끄럼 방지 발 x4 (TPU 3D프린트)', feet, MAKE)
+    pl, pt, ph = C['psu']; py1 = P['enc_y'][0] - 9.5; py0 = py1 - pt   # V5: 앞 립 1.5 -> 3.5 (베이스판 뒤끝까지)   # 베이스판 뒤끝(인클로저 -6) 밖
+    psu = Pos(0, (py0 + py1) / 2, zt) * lib.kobra_psu()
+    base.add('Kobra PSU 24V 500W (재사용, 세워서 고정, 213.9x113x50)', psu, KOBRA,
+             note='치수 = Anycubic 스토어 Kobra 2 Max 전원 부품. 단자·팬 위치는 가정. AC 220V, 전압 스위치 확인')
+    br = Part()
+    for sx in (-1, 1):
+        bx_ = sx * (pl / 2 - 40)
+        br += box(bx_ - 12, bx_ + 12, py0 - 6, py1 + 3.5, zt, zt + 25) - box(bx_ - 13, bx_ + 13, py0, py1, zt - 1, zt + 26)
+        br += box(bx_ - 12, bx_ + 12, py0 - 6, py0, zt, zt + 60)
+    base.add('PSU 고정 브래킷 x2 (PETG 3D프린트, 바닥판에 M4)', br, MAKE)
+    cov = box(pl / 2 - 22, pl / 2 + 12, py0 - 6, py1 + 3.5, zt, zt + ph + 4) - box(pl / 2 - 22.01, pl / 2 + 4, py0, py1, zt - 1, zt + ph)
+    cov -= Pos(pl / 2 + 6, py0 - 6.5, zt + 45) * Rot(90, 0, 0) * Cylinder(5, 4)
+    base.add('PSU 단자 커버 (PETG 3D프린트, AC 단자 감전 방지 - 필수)', cov, MAKE)
+    ix = pl / 2 + 44
+    hold = box(ix - 30, ix + 30, py0 - 4, py0, zt, zt + 62) - box(ix - 27.5, ix + 27.5, py0 - 5, py0 + 1, zt + 15, zt + 47)
+    hold += box(ix - 30, ix + 30, py0 - 4, py1, zt, zt + 4)
+    base.add('AC 인렛 홀더 (PETG 3D프린트, 바닥판에 M4 x2)', hold, MAKE)
+    base.add('AC 인렛 + 스위치 + 퓨즈 모듈 (Kobra 프레임에서 분해)', Pos(ix, py0 - 2, zt + 31) * Rot(0, 0, 180) * lib.ac_inlet_box(), KOBRA,
+             note='Kobra 원래 220V 인렛/스위치/퓨즈. 전원 코드는 뒤로. 내부 AC 선은 PSU 단자 커버 안으로')
+    return base, H
+
+
+# ---------------------------------------------------------------- V5 손목 + 그리퍼
+def tip_wrist5(body, x, link_bottom):
+    """손목: C자 브래킷 (링크 아래에 위에서 M3 x4) + Kobra X모터 (축 아래) + 원점 스위치 (브래킷 탭 위). 반환 (그리퍼 원점 z, 도그 윗면 z)"""
+    br, face = wrist_bracket(link_bottom)
+    body.add('손목 C브래킷 (PETG 3D프린트, 옆면이 바닥으로 출력, 윗판 M3 인서트 x4)', Pos(x, 0, 0) * br, MAKE,
+             note='모터는 열린 옆(±y)으로 밀어 넣고 아래에서 M3 x4. 링크 끝 보스 위에서 M3 x4로 윗판 인서트에')
+    body.add('손목 모터 (Kobra X모터) 직결', Pos(x, 0, face) * Rot(180, 0, 0) * lib.nema17_kobra(), KOBRA)
+    body.add('손목 원점 스위치 (Kobra 리밋 스위치 #3, 브래킷 탭 아래 M2 x2)', Pos(x + 36, 0, face - 6) * Rot(0, 0, 180) * Rot(180, 0, 0) * lib.limit_switch(), KOBRA)
+    return face - 10, face - 16
+
+
+def wrist_bolt_holes(shape, x, z_top, z_cb, z_bot):
+    """링크 끝 보스에 손목 브래킷 볼트 구멍 (위에서 M3, 카운터보어 Ø6.5 를 z_cb 까지)"""
+    for bx, by in WR_BOLT:
+        shape -= cyl(1.7, z_top - z_bot + 2, x + bx, by, z_bot - 1) + cyl(3.25, z_top - z_cb + 1, x + bx, by, z_cb)
+    return shape
+
+
+def build_tool5(hub_top, dog_z):
+    parts, ztip = gripper_v5()
+    tool = Body('tool'); jl = Body('jawL'); jr = Body('jawR'); B = dict(tool=tool, jawL=jl, jawR=jr)
+    for k, (shp, tag, which) in parts.items():
+        B[which].add(k, Pos(0, 0, hub_top) * shp, tag)
+    dog = box(12.5, 25, -3, 3, dog_z - 3, dog_z)
+    tool.add('손목 원점 도그 (허브 옆 반경 25까지, 3t, 프레임과 일체 출력)', dog, MAKE)
+    return [tool, jl, jr], hub_top + ztip
+
+
+# ---------------------------------------------------------------- 직렬 V4
+def serial4():
+    P = params()
+    L1, L2 = S['L1'], S['L2']
+    cy = S['col_y']; dt = S['deck_t']; Lb = S['bolt_L']
+    zx, zy = S['zscrew']
+    # ---- 수직 배치 (캐리지 기준 z, 판 윗면 = 0)
+    a0, a1 = S['l1_z']                          # 링크1 팔 20..57
+    # ---------------- 캐리지
+    c = Body('carriage')
+    deck = rbox(-45, 45, cy + 21.5, S['deck_front'], -dt, 0, 6)              # 뒤쪽은 휠 판에 붙음
+    deck -= cyl(6.1, dt + 2, 0, 0, -dt - 1) + cyl(10, 3.01, 0, 0, -dt - 0.01)   # 볼트 구멍 + 머리 자리
+    deck -= cyl(5, dt + 2, zx, zy, -dt - 1)                                  # 리드스크루 통과
+    deck = holes(deck, [(zx - 10, zy), (zx + 10, zy)], 4.2, -dt, 0)          # T8 너트 M3 x2, 여유 구멍 (너트 자리맞춤)
+    deck = holes(deck, [(S['stop_r'] * math.cos(math.radians(a)), S['stop_r'] * math.sin(math.radians(a))) for a in S['stops_1']], 4.2, -dt, 0)
+    c.add('캐리지 판 (PETG 3D프린트 15t, 관절 보스 일체)', deck, MAKE, note='M5 스토퍼는 열압입 인서트 또는 너트 매립')
+    z_carriage(c, S)
+    c.add('프린트헤드 어댑터 보드 (Kobra, E-CON 리본 끝 -> 끝단 케이블)', Pos(0, 24, -dt) * Rot(180, 0, 0) * lib.adapter_board(), KOBRA)
+    c.add('강압 모듈 24V->6.8V 5A (구매, 서보 전원)', Pos(-15, -38, -dt) * Rot(180, 0, 0) * lib.buck_module(), BUY)
+    thr, stack_top = joint_stack(c, 0.0, 0.0, Lb[0], STOCK)
+    clamp0 = thr + 1.6                                       # 모터축 끝 > 볼트 나사 끝
+    face1 = clamp0 + 24.0 - 1.0                              # 모터 장착면 (축 22 + 파일럿 2, 축 끝 = clamp0 - 1 위)
+    hub_top1 = face1 - 7.0
+    jp = S['j1_post']
+    c.add('J1 모터 기둥 + 발판 (PETG 3D프린트, 캐리지 판에 위에서 M3 x4)', motor_post(jp, 0.0, face1, foot=(-20, 20, S['col_y'] + 21.5, jp[1] + 10)), MAKE,
+          note='발판 나사는 위에서 (모터판을 얹기 전). 캐리지 판에 M3 인서트 x4')
+    c.add('J1 모터판 (PETG 3D프린트 6t, 모터를 작업대에서 먼저 달고 기둥에 M3 x4)', motor_plate(jp, (0, 0), face1 - 6, face1), MAKE)
+    c.add('J1 모터 (Kobra Z모터 #1, 축 아래)', Pos(0, 0, face1) * Rot(180, 0, 0) * lib.nema17_kobra(), KOBRA)
+    for a in S['stops_1']:
+        c.add('우레탄 스토퍼 C-USLH10 (J1 하드스톱, 회사재고)',
+              Pos(S['stop_r'] * math.cos(math.radians(a)), S['stop_r'] * math.sin(math.radians(a)), 0) * lib.stopper_c_uslh10(), STOCK)
+    c.add('J1 원점 스위치 (Kobra X 리밋 스위치, 레버가 안쪽)', home_switch(0, 0, S['home_1']), KOBRA)
+    c.add('Z 원점 도그 (휠 판 윗면 1.5 mm 돌기, 휠 판과 일체 출력)', box(-8, 8, cy + 11.5, cy + 21.5, 70, 71.5), MAKE)
+    # ---------------- 링크1
+    l1 = Body('link1')
+    hub, cap1, _ = hub_with_bearings(0.0, hub_top1, clamp0)
+    arm = box_link(20, L1, S['l1_w'], a0, a1, S['l1_wall'])
+    dz, dx0, dxe = S['l1_deep']
+    arm += box_link(dx0, L1 - dxe, S['l1_w'], dz, a1, S['l1_wall'])          # 처짐 개선: 가운데 구간을 아래로 깊게
+    arm += cyl(26, a1 - a0, L1, 0, a0)                       # 팔꿈치 보스
+    arm += box(26, 41, -6, 6, 4, a0)                         # J1 스톱 핑거
+    arm -= cyl(6.1, 13, L1, 0, a1 - 12.5) + cyl(10, a1 - 12 - a0 + 0.01, L1, 0, a0 - 0.01)   # J2 볼트 구멍 + 머리 자리(아래)
+    arm -= cyl(14, a1, 0, 0, -1)                             # 허브 자리
+    l1.add(f'링크1 L1={L1:.0f} (PETG 3D프린트, 박스 단면 {S["l1_w"]:.0f}x{a1 - a0:.0f}~{a1 - S["l1_deep"][0]:.0f} 벽 {S["l1_wall"]:.0f}, 허브 일체)', arm + hub, MAKE,
+           note='J1 허브: 6001 2개 압입 + 모터축 Ø5 클램프')
+    l1.add('모터축 클램프 캡 (PETG 3D프린트, M3 x3로 허브에 고정 - 로크너트를 먼저 조인 뒤 덮음)', cap1, MAKE)
+    l1.add('J1 클램프 볼트 M3x16 (Kobra 나사 재사용)', box(-1.5, 1.5, 4, 20, clamp0 + 5, clamp0 + 8), KOBRA)
+    # J2: 볼트를 링크1 끝에 고정 (머리 아래), 링크2가 링크1 위에서 회전
+    sub = Body('tmp')
+    thr2, _ = joint_stack(sub, 0.0, a1, Lb[1], STOCK)
+    for p in sub.parts:
+        if '랜드' in p['label']:
+            continue
+        l1.add(p['label'], Pos(L1, 0, 0) * p['shape'], p['tag'])
+    l1.add('베어링 받침 랜드 Ø16 (링크 일체, 0.5 mm)', cyl(8, 0.5, L1, 0, a1) - cyl(6, 2, L1, 0, a1 - 1), MAKE)
+    clamp2 = thr2 + 1.6
+    face2 = clamp2 + 23.0
+    hub_top2 = face2 - 7.0
+    px = L1 - S['j2_post_r']
+    l1.add('J2 모터 기둥 (링크1 윗면 일체 출력, PETG)', motor_post((px, 0), a1 - 0.01, face2), MAKE, note='링크1과 한 몸으로 출력 (링크 윗면에서 수직, 서포트 불필요)')
+    l1.add('J2 모터판 (PETG 3D프린트 6t, 모터를 작업대에서 먼저 달고 기둥에 M3 x4)', motor_plate((px, 0), (L1, 0), face2 - 6, face2), MAKE)
+    l1.add('J2 팔꿈치 모터 (Kobra Z모터 #2, 축 아래)', Pos(L1, 0, face2) * Rot(180, 0, 0) * lib.nema17_kobra(), KOBRA)
+    l1.add('J2 범퍼 (TPU 3D프린트, 브래킷 기둥 양옆, 하드스톱 약 ±157°)', box(px - 8, px + 8, -14, -10, a1 + 25, a1 + 50) + box(px - 8, px + 8, 10, 14, a1 + 25, a1 + 50), MAKE)
+    l1.add('J2 원점 스위치 (Kobra Y 리밋 스위치, 링크1 옆 탭 위)', home_switch(L1, 0, S['home_2'], r=52, z=a1), KOBRA)
+    l1.add('J2 스위치 탭 (링크1 일체, PETG)', box(L1 - 62, L1 - 34, -32, -18, a1 - 8, a1), MAKE)
+    # ---------------- 링크2 (프레임 = 팔꿈치 축)
+    l2 = Body('link2')
+    b0, b1 = S['l2_z']
+    hub2, cap2, _ = hub_with_bearings(a1, hub_top2, clamp2)
+    arm2 = box_link(20, L2, S['l2_w'], b0, b1, S['l2_wall'])
+    dz, dx0, dxe = S['l2_deep']
+    arm2 += box_link(dx0, L2 - dxe, S['l2_w'], dz, b1, S['l2_wall'])        # 처짐 개선: 가운데 구간을 아래로 깊게
+    arm2 += cyl(24, b1 - b0, L2, 0, b0)
+    arm2 = wrist_bolt_holes(arm2, L2, b1, b0 + 12, b0)        # V5: 손목 브래킷 M3x16 x4 (위에서, 머리는 보스 속)
+    arm2 -= cyl(14, b1 + 5, 0, 0, a1 - 1)
+    arm2 += box(26, 41, -6, 6, a1 + 3, b0)                   # J2 원점 도그 (링크2 아래, 반경 26~41)
+    l2.add(f'링크2 L2={L2:.0f} (PETG 3D프린트, 박스 단면 {S["l2_w"]:.0f}x{b1 - b0:.0f}~{b1 - S["l2_deep"][0]:.0f} 벽 {S["l2_wall"]:.0f}, 허브 일체)', arm2 + hub2, MAKE)
+    l2.add('모터축 클램프 캡 (PETG 3D프린트, M3 x3로 허브에 고정 - 로크너트를 먼저 조인 뒤 덮음)', cap2, MAKE)
+    l2.add('J2 클램프 볼트 M3x16 (Kobra 나사 재사용)', box(-1.5, 1.5, 4, 20, clamp2 + 5, clamp2 + 8), KOBRA)
+    hub_top, dog_z = tip_wrist5(l2, L2, b0)
+    tools, tip_z = build_tool5(hub_top, dog_z)
+    zc_min = math.ceil(C['tip_min'] - tip_z)
+    zc_max = zc_min + C['z_stroke']
+    base, H = base4(P, S, zc_min, zc_max)
+    info = dict(zc_min=zc_min, zc_max=zc_max, tip_z=tip_z, col_h=H, j1_face=face1, j2_face=face2, l2_z=[b0, b1])
+    return [base, c, l1, l2] + tools, info, P
+
+
+def export(name, bodies, info, P, pose, arm=None):
+    out = os.path.join(ROOT, 'out', name); stl = os.path.join(out, 'stl'); os.makedirs(stl, exist_ok=True)
+    for f in os.listdir(stl):
+        os.remove(os.path.join(stl, f))
+    meta = {'robot': name, 'version': 'V5 보강판 (전부 3D프린트)', 'common': P, 'arm': arm or S, 'info': info, 'bodies': {}}
+    children = []; bom = {}
+    for b in bodies:
+        meta['bodies'][b.name] = []
+        for i, p in enumerate(b.parts):
+            fn = f'{b.name}_{i:02d}.stl'
+            export_stl(p['shape'], os.path.join(stl, fn), tolerance=0.25, angular_tolerance=0.3)
+            bb = p['shape'].bounding_box()
+            meta['bodies'][b.name].append(dict(name=p['label'], tag=p['tag'], file=fn, note=p['note'],
+                                               bbox=[round(v, 1) for v in (bb.min.X, bb.min.Y, bb.min.Z, bb.max.X, bb.max.Y, bb.max.Z)]))
+            s = pose[b.name] * p['shape']; s.label = f"{b.name}:{p['label']}"; children.append(s)
+            key = (p['tag'], p['label']); bom.setdefault(key, [0, p['note']]); bom[key][0] += p['qty']
+    export_step(Compound(label=f'{name}_scara', children=children), os.path.join(out, f'{name}_scara_assembly.step'))
+    with open(os.path.join(out, 'bodies.json'), 'w', encoding='utf-8') as f:
+        json.dump(meta, f, ensure_ascii=False, indent=1)
+    with open(os.path.join(out, 'bom.csv'), 'w', encoding='utf-8-sig', newline='') as f:
+        w = csv.writer(f); w.writerow(['출처', '품목', '모델 개수', '비고'])
+        for (tag, lab), (q, note) in sorted(bom.items()):
+            w.writerow([tag, lab, q, note])
+    print(name, len(children), 'parts', info)
+
+
+# ---------------------------------------------------------------- 5절 V4
+def fivebar4():
+    """5절 링크 저가형: 두 관절 = 숄더볼트 Ø12 (캐리지 판에 고정) + 프린트 허브(6001 2개) + 모터 거꾸로 (공용 브리지 브래킷).
+    팔꿈치·끝단 = 회사재고 힌지핀 Ø6 + 626 (구매). 원위 링크는 근위 링크 위 (L 아래, R 위)."""
+    P = params(F)
+    d, L1, L2 = F['d'], F['L1'], F['L2']
+    cy = F['col_y']; dt = F['deck_t']; Lb = F['bolt_L']
+    zx, zy = F['zscrew']
+    z0, z1 = F['prox_z']; dl0, dl1 = F['distL_z']; dr0, dr1 = F['distR_z']
+    J = (-d / 2, d / 2)
+    # ---------------- 캐리지
+    c = Body('carriage')
+    deck = rbox(-92, 92, cy + 21.5, F['deck_front'], -dt, 0, 8)
+    for jx in J:
+        deck -= cyl(6.1, dt + 2, jx, 0, -dt - 1) + cyl(10, 3.01, jx, 0, -dt - 0.01)
+    deck -= cyl(5, dt + 2, zx, zy, -dt - 1)
+    deck = holes(deck, [(zx - 10, zy), (zx + 10, zy)], 4.2, -dt, 0)          # T8 너트 M3 x2, 여유 구멍
+    stops = [(jx + F['stop_r'] * math.cos(math.radians(a)), F['stop_r'] * math.sin(math.radians(a)))
+             for jx, st in ((J[0], F['stops_A']), (J[1], F['stops_B'])) for a in st]
+    deck = holes(deck, stops, 4.2, -dt, 0)
+    c.add('캐리지 판 (PETG 3D프린트 15t)', deck, MAKE, note='M5 스토퍼는 탭 또는 열압입 인서트')
+    z_carriage(c, F)
+    c.add('프린트헤드 어댑터 보드 (Kobra, E-CON 리본 끝 -> 끝단 케이블)', Pos(0, 25, -dt) * Rot(180, 0, 0) * lib.adapter_board(), KOBRA)
+    c.add('강압 모듈 24V->6.8V 5A (구매, 서보 전원)', Pos(-30, -50, -dt) * Rot(180, 0, 0) * lib.buck_module(), BUY)
+    for sx, sy in stops:
+        c.add('우레탄 스토퍼 C-USLH10 (관절 하드스톱, 회사재고)', Pos(sx, sy, 0) * lib.stopper_c_uslh10(), STOCK)
+    for jx, sw in ((J[0], F['home_A']), (J[1], F['home_B'])):
+        c.add('XY 원점 스위치 (Kobra X/Y 리밋 스위치, 레버가 안쪽)', home_switch(jx, 0, sw), KOBRA)
+    c.add('Z 원점 도그 (휠 판 윗면 1.5 mm 돌기, 휠 판과 일체 출력)', box(-8, 8, cy + 11.5, cy + 21.5, 70, 71.5), MAKE)
+    thr = None
+    for jx in J:
+        sub = Body('tmp')
+        thr, _ = joint_stack(sub, 0.0, 0.0, Lb[0], STOCK)
+        for p in sub.parts:
+            c.add(p['label'], Pos(jx, 0, 0) * p['shape'], p['tag'])
+    clamp0 = thr + 1.6
+    face = clamp0 + 23.0
+    hub_top = face - 7.0
+    px, py = F['post']
+    pc = (px, py - 2)                                                                       # 기둥 중심 (20 x 16)
+    br = box(px - 10, px + 10, py - 10, py + 6, 0.0, face - 6)                              # 기둥 (두 관절 사이 뒤)
+    br = holes(br, post_bolts(*pc, 20, 16), 4.0, face - 14, face - 6)
+    dy0 = F['col_y'] + 21.5                                                                 # 캐리지 판 뒤끝
+    ft = rbox(px - 20, px + 20, dy0, py + 6, 0.0, 4.0, 3)
+    br += holes(ft, [(px + sx * 15.5, yy) for sx in (-1, 1) for yy in (dy0 + 4.5, py + 1.5)], 3.4, 0, 4)
+    c.add('모터 브리지 기둥 + 발판 (PETG 3D프린트, 캐리지 판에 위에서 M3 x4)', br, MAKE, note='기둥은 원위 링크가 지나가지 않는 뒤쪽 가운데. 발판 나사는 모터판을 얹기 전에')
+    plate = rbox(-75, 75, -25, 25, face - 6, face, 6) + box(px - 12, px + 12, py - 10, -20, face - 6, face)
+    for jx in J:
+        plate -= cyl(11.5, 20, jx, 0, face - 7)
+        plate = holes(plate, [(jx + sx * 15.5, sy * 15.5) for sx in (-1, 1) for sy in (-1, 1)], 3.4, face - 6, face)
+    plate = holes(plate, post_bolts(*pc, 20, 16), 3.4, face - 6, face)
+    c.add('모터 브리지판 (PETG 3D프린트 6t, 두 모터를 작업대에서 먼저 달고 기둥에 M3 x4)', plate, MAKE,
+          note='두 모터축을 두 클램프 캡에 동시에 넣고 내림 (캡 클램프는 아직 풀어 둔 상태)')
+    for jx, nm in ((J[0], 'A'), (J[1], 'B')):
+        c.add(f'관절 {nm} 모터 (Kobra Z모터, 축 아래)', Pos(jx, 0, face) * Rot(180, 0, 0) * lib.nema17_kobra(), KOBRA)
+    # ---------------- 근위 링크 (프레임 = 각 관절축)
+    bodies = []
+    for nm in ('proxA', 'proxB'):
+        b = Body(nm)
+        hub, capj, _ = hub_with_bearings(0.0, hub_top, clamp0)
+        arm = box_link(20, L1, F['prox_w'], z0, z1, F['prox_wall'])
+        dz, dx0, dxe = F['prox_deep']
+        arm += box_link(dx0, L1 - dxe, F['prox_w'], dz, z1, F['prox_wall'])  # 처짐 개선: 허브·스위치 밖은 아래로 깊게
+        arm += cyl(17, z1 - z0, L1, 0, z0)                                          # 팔꿈치 보스
+        arm -= cyl(9.5, 6, L1, 0, z0 - 0.01) + cyl(9.5, 6, L1, 0, z1 - 6 + 0.01) + cyl(3.5, 40, L1, 0, z0 - 5)   # 626 x2 + 핀 통과
+        arm += box(26, 41, -6, 6, 4, z0)                                            # 스톱 핑거 (스토퍼에 닿고 원점 스위치 누름)
+        arm -= cyl(14, z1 + 1, 0, 0, -1)
+        b.add(f'근위 링크 L1={L1:.0f} (PETG 3D프린트, 박스 {F["prox_w"]:.0f}x{z1 - z0:.0f}~{z1 - F["prox_deep"][0]:.0f} 벽 {F["prox_wall"]:.0f}, 허브 일체)', arm + hub, MAKE,
+              note='허브: 6001 2개 압입 + 모터축 Ø5 클램프')
+        b.add('모터축 클램프 캡 (PETG 3D프린트, M3 x3로 허브에 고정 - 로크너트를 먼저 조인 뒤 덮음)', capj, MAKE)
+        b.add('클램프 볼트 M3x16 (Kobra 나사 재사용)', box(-1.5, 1.5, 4, 20, clamp0 + 5, clamp0 + 8), KOBRA)
+        for zb in (z0, z1 - 6):
+            b.add('626ZZ 베어링 (팔꿈치, 구매)', Pos(L1, 0, zb) * lib.bearing_626(), BUY)
+        bodies.append(b)
+    # ---------------- 원위 링크 (프레임 = 팔꿈치 축)
+    def dist_link(za, zb, end_cut, ztall):
+        w2 = F['dist_w'] / 2
+        a = box_link(0, L2, F['dist_w'], za, zb, F['dist_wall'])
+        a += box_link(F['dist_tall'][2], L2 - F['dist_tall'][3], F['dist_w'], za, ztall, F['dist_wall'])   # 처짐 개선: 팔꿈치 쪽을 위로 높게
+        a += cyl(w2 + 1, zb - za, 0, 0, za) + cyl(w2 + 1, zb - za, L2, 0, za)
+        a -= cyl(2.95, zb - za + 2, 0, 0, za - 1)                                   # 핀 압입 Ø5.9
+        return a - end_cut
+    b = Body('distL')
+    b.add(f'원위 링크 L L2={L2:.0f} (PETG 3D프린트, 박스 {F["dist_w"]:.0f}x{dl1 - dl0:.0f}~{F["dist_tall"][0] - dl0:.0f} 벽 {F["dist_wall"]:.0f})',
+          wrist_bolt_holes(dist_link(dl0, dl1, cyl(2.95, 40, L2, 0, dl0 - 5), F['dist_tall'][0]) + cyl(20, dl1 - dl0, L2, 0, dl0) - cyl(2.95, 40, L2, 0, dl0 - 5),
+                           L2, dl1, dl1 - 4, dl0), MAKE, note='V5: 끝 보스 Ø32 -> Ø40, 손목 브래킷 M3x20 x4 (원위 R을 달기 전에 위에서)')
+    b.add(f'힌지핀 Ø6 g7 (회사재고 E-SHCCG6-73, {dl1 - z0 + 3:.0f}mm로 절단)', Pos(0, 0, dl1) * lib.hinge_pin(dl1 - z0 + 3), STOCK,
+          note='원위 링크에 압입, 근위 링크 626 2개 관통, 아래 멈춤링')
+    b.add('팔꿈치 와셔 (3D프린트)', cyl(6, dl0 - z1, 0, 0, z1) - cyl(3.2, 20, 0, 0, z1 - 5), MAKE)
+    b.add(f'힌지핀 Ø6 g7 (회사재고 E-SHCCG6-75, 끝단 {dr1 - dl0 + 1:.0f}mm로 절단)', Pos(L2, 0, dr1 + 1) * lib.hinge_pin(dr1 - dl0 + 1, ring=False), STOCK,
+          note='원위L 끝에 압입, 원위R 626 관통, 위 플랜지로 고정')
+    hub_top_t, dog_z = tip_wrist5(b, L2, dl0)
+    bodies.append(b)
+    b = Body('distR')
+    endR = cyl(9.5, 6, L2, 0, dr0 - 0.01) + cyl(9.5, 6, L2, 0, dr1 - 6 + 0.01) + cyl(3.5, 40, L2, 0, dr0 - 5)
+    b.add(f'원위 링크 R L2={L2:.0f} (PETG 3D프린트, 박스 {F["dist_w"]:.0f}x{dr1 - dr0:.0f}~{F["dist_tall"][1] - dr0:.0f} 벽 {F["dist_wall"]:.0f})', dist_link(dr0, dr1, endR, F['dist_tall'][1]), MAKE)
+    for zb in (dr0, dr1 - 6):
+        b.add('626ZZ 베어링 (끝단, 구매)', Pos(L2, 0, zb) * lib.bearing_626(), BUY)
+    b.add(f'힌지핀 Ø6 g7 (회사재고 E-SHCCG6-73, {dr1 - z0 + 3:.0f}mm로 절단)', Pos(0, 0, dr1) * lib.hinge_pin(dr1 - z0 + 3), STOCK,
+          note='원위 링크에 압입, 근위 링크 626 2개 관통, 아래 멈춤링')
+    b.add('팔꿈치 스페이서 Ø12 (3D프린트)', cyl(6, dr0 - z1, 0, 0, z1) - cyl(3.2, 40, 0, 0, z1 - 5), MAKE)
+    b.add('끝단 스페이서 (3D프린트)', cyl(6, dr0 - dl1, L2, 0, dl1) - cyl(3.2, 40, L2, 0, dl1 - 5), MAKE)
+    bodies.append(b)
+    tools, tip_z = build_tool5(hub_top_t, dog_z)
+    zc_min = math.ceil(C['tip_min'] - tip_z)
+    zc_max = zc_min + C['z_stroke']
+    base, H = base4(P, F, zc_min, zc_max)
+    info = dict(zc_min=zc_min, zc_max=zc_max, tip_z=tip_z, col_h=H, j_face=face)
+    return [base, c] + bodies + tools, info, P
+
+
+def pose_fivebar(info):
+    import kinematics as K
+    st = K.fivebar_ik(0.0, 170.0, F['d'], F['L1'], F['L2'])
+    zc = info['zc_min'] + 50
+    L = lambda x, y, a=0: Location((x, y, zc), (0, 0, 1), a)
+    return {'base': Location(), 'carriage': Location((0, 0, zc)),
+            'proxA': L(-F['d'] / 2, 0, st['qA']), 'proxB': L(F['d'] / 2, 0, st['qB']),
+            'distL': L(*st['EA'], st['phiL']), 'distR': L(*st['EB'], st['phiR']),
+            'tool': L(0, 170, 0), 'jawL': L(0, 170, 0), 'jawR': L(0, 170, 0)}
+
+
+
+def pose_serial(info):
+    import kinematics as K
+    st = K.serial_ik(0.0, 190.0, S['L1'], S['L2'])
+    zc = info['zc_min'] + 50
+    L = lambda x, y, a=0: Location((x, y, zc), (0, 0, 1), a)
+    return {'base': Location(), 'carriage': Location((0, 0, zc)),
+            'link1': L(0, 0, st['q1']), 'link2': L(*st['E'], st['q1'] + st['q2']),
+            'tool': L(0, 190, 0), 'jawL': L(0, 190, 0), 'jawR': L(0, 190, 0)}
+
+
+if __name__ == '__main__':
+    which = sys.argv[1:] or ['fivebar', 'serial']
+    if 'fivebar' in which:
+        bodies, info, P = fivebar4()
+        export('fivebar', bodies, info, P, pose_fivebar(info), arm=F)
+    if 'serial' in which:
+        bodies, info, P = serial4()
+        export('serial', bodies, info, P, pose_serial(info), arm=S)
