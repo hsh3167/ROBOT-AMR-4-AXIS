@@ -331,6 +331,24 @@ def din_rail(L):
     return box(-L / 2, L / 2, 0, 1, -12.5, 12.5) + box(-L / 2, L / 2, 0, 7.5, -17.5, -16.5) + box(-L / 2, L / 2, 0, 7.5, 16.5, 17.5)
 
 
+def estop_a165e():
+    """회사재고 Omron A165E-S-03U 비상정지 (Ø16 장착, 헤드 Ø30, 3NC, 누르면 잠김·돌려서 복귀, 패널 0.5~3.2 mm).
+    접점 정격이 작음 (30 VDC 약 1~3 A, 마이크로 부하용) -> 24V 주전원을 직접 끊지 말고 릴레이 코일을 끊음.
+    원점 = 패널 윗면 중심"""
+    head = cyl(15, 13, z=5) + cyl(13.5, 5)                          # 버섯 Ø30 + 베젤
+    body = cyl(8, 30, z=-30) + cyl(10.5, 2.5, z=-5.5)               # 몸통 Ø16 + 고정 너트
+    return head + body + box(-4, 4, -4, 4, -38, -30)                 # 단자/선 출구
+
+
+RELAY_SOCKET = (15.5, 29.5, 46.0)                                    # P2RF-05-E + G2R-1-E 대략 외형 (폭, 길이, 높이)
+
+
+def relay_g2r():
+    """Omron G2R-1-E DC24 (16 A) + DIN/나사 소켓 P2RF-05-E. 원점 = 소켓 바닥 중심, 높이 +z"""
+    w, l, h = RELAY_SOCKET
+    return box(-w / 2, w / 2, -l / 2, l / 2, 0, 22) + box(-6.5, 6.5, -14.5, 14.5, 22, h)
+
+
 def estop():
     """비상정지 버섯 스위치 (Ø22 장착, 헤드 Ø40). 원점 = 패널 윗면 중심"""
     return cyl(20, 12, z=8) + cyl(15, 8) + cyl(11, 30, z=-30) + box(-15, 15, -15, 15, -45, -30)
@@ -350,6 +368,18 @@ def hinge_pin(L, ring=True):
     """MISUMI E-SHCCG6 힌지핀 Ø6 g7 (회사재고, 플랜지 + 리테이닝링 단순화). 원점 = 플랜지 아랫면, 축 -z"""
     p = cyl(5, 3) + cyl(3, L, z=-L)
     return p + cyl(4, 0.8, z=-L + 2) if ring else p
+
+
+def bearing_625():
+    """625ZZ (Ø5 x Ø16 x 5, Kobra 여분 V휠에서 분해). 원점 = 바닥 중심"""
+    return cyl(8, 5) - cyl(2.5, 7, z=-1)
+
+
+def m5_pin_bolt(L, nut=True):
+    """Kobra M5 볼트 (V휠 볼트, 낮은 머리 Ø9.5 x 2.75)를 관절 핀으로. 원점 = 머리 아랫면, 축 -z, 길이 L.
+    nut=True 면 아래 끝에서 1.5 mm 위에 나일론 너트 M5 (두께 5)"""
+    p = cyl(4.75, 2.75) + cyl(2.5, L, z=-L)
+    return p + cyl(4.6, 5, z=-L + 1.5) if nut else p
 
 
 def bearing_626():

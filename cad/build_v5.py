@@ -25,6 +25,11 @@ PRINT = 'PETG 3D프린트'
 VENDOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vendor')
 
 
+
+def _m5len(L):
+    """미스미 CB5 표준 길이 중 L 이상 최소 (Kobra V휠 볼트는 짧아 40 이상은 구매)"""
+    return next(x for x in (30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90, 100) if x >= L - 0.5)
+
 def params(A=None):
     A = A or S
     P = dict(C); P.update(col_x=0.0, col_y=A['col_y'], front_y=A['deck_front'], enc_t=A['enc_t'])
@@ -169,7 +174,8 @@ def enclosure4(b, P):
     lid += rib
     b.add('인클로저 뚜껑 (3D프린트 PETG 3t + 안쪽 테두리 리브 4x6, 버섯 스위치 보스)', lid, MAKE,
           note='V5: 버섯 스위치를 손바닥으로 칠 때 뚜껑이 휘지 않게 안쪽 리브. 리브가 벽 안쪽에 끼워져 뚜껑 위치도 잡힘')
-    b.add('비상정지 버섯 스위치 NC 22 mm (구매)', Pos(ex, ey, h + 3) * lib.estop(), BUY)
+    b.add('비상정지 버섯 스위치 Ø22 1b(NC), 접점 10 A급 (구매, 24V 직접 차단)', Pos(ex, ey, h + 3) * lib.estop(), BUY,
+          note='PSU 24V -> 비상정지 NC -> 보드 POWER. 접점 정격이 DC 24V 5 A 이상인지 확인 (회사재고 Omron A165E 는 미소 부하용이라 주전원 직접 차단 불가)')
     pcb, comp, mb_holes, mb_con = lib.trigorilla_board()
     bw, bh = lib.MB_W, lib.MB_H
     mp = box(-bw / 2 - 10, bw / 2 + 10, y0 + t, y0 + t + 3, 75 - bh / 2 - 8, 75 + bh / 2 + 8)
@@ -474,7 +480,7 @@ def export(name, bodies, info, P, pose, arm=None):
 # ---------------------------------------------------------------- 5절 V4
 def fivebar4():
     """5절 링크 저가형: 두 관절 = 숄더볼트 Ø12 (캐리지 판에 고정) + 프린트 허브(6001 2개) + 모터 거꾸로 (공용 브리지 브래킷).
-    팔꿈치·끝단 = 회사재고 힌지핀 Ø6 + 626 (구매). 원위 링크는 근위 링크 위 (L 아래, R 위)."""
+    팔꿈치·끝단 = Kobra M5 볼트 + 625ZZ (Kobra 여분 V휠에서 분해, 0원). 원위 링크는 근위 링크 위 (L 아래, R 위)."""
     P = params(F)
     d, L1, L2 = F['d'], F['L1'], F['L2']
     cy = F['col_y']; dt = F['deck_t']; Lb = F['bolt_L']
@@ -535,15 +541,15 @@ def fivebar4():
         dz, dx0, dxe = F['prox_deep']
         arm += box_link(dx0, L1 - dxe, F['prox_w'], dz, z1, F['prox_wall'])  # 처짐 개선: 허브·스위치 밖은 아래로 깊게
         arm += cyl(17, z1 - z0, L1, 0, z0)                                          # 팔꿈치 보스
-        arm -= cyl(9.5, 6, L1, 0, z0 - 0.01) + cyl(9.5, 6, L1, 0, z1 - 6 + 0.01) + cyl(3.5, 40, L1, 0, z0 - 5)   # 626 x2 + 핀 통과
+        arm -= cyl(8, 5, L1, 0, z0 - 0.01) + cyl(8, 5, L1, 0, z1 - 5 + 0.01) + cyl(3.0, 40, L1, 0, z0 - 5)   # 625 x2 + M5 볼트 통과
         arm += box(26, 41, -6, 6, 4, z0)                                            # 스톱 핑거 (스토퍼에 닿고 원점 스위치 누름)
         arm -= cyl(14, z1 + 1, 0, 0, -1)
         b.add(f'근위 링크 L1={L1:.0f} (PETG 3D프린트, 박스 {F["prox_w"]:.0f}x{z1 - z0:.0f}~{z1 - F["prox_deep"][0]:.0f} 벽 {F["prox_wall"]:.0f}, 허브 일체)', arm + hub, MAKE,
               note='허브: 6001 2개 압입 + 모터축 Ø5 클램프')
         b.add('모터축 클램프 캡 (PETG 3D프린트, M3 x3로 허브에 고정 - 로크너트를 먼저 조인 뒤 덮음)', capj, MAKE)
         b.add('클램프 볼트 M3x16 (Kobra 나사 재사용)', box(-1.5, 1.5, 4, 20, clamp0 + 5, clamp0 + 8), KOBRA)
-        for zb in (z0, z1 - 6):
-            b.add('626ZZ 베어링 (팔꿈치, 구매)', Pos(L1, 0, zb) * lib.bearing_626(), BUY)
+        for zb in (z0, z1 - 5):
+            b.add('625ZZ 베어링 (팔꿈치, Kobra 여분 V휠에서 분해)', Pos(L1, 0, zb) * lib.bearing_625(), KOBRA)
         bodies.append(b)
     # ---------------- 원위 링크 (프레임 = 팔꿈치 축)
     def dist_link(za, zb, end_cut, ztall):
@@ -551,26 +557,26 @@ def fivebar4():
         a = box_link(0, L2, F['dist_w'], za, zb, F['dist_wall'])
         a += box_link(F['dist_tall'][2], L2 - F['dist_tall'][3], F['dist_w'], za, ztall, F['dist_wall'])   # 처짐 개선: 팔꿈치 쪽을 위로 높게
         a += cyl(w2 + 1, zb - za, 0, 0, za) + cyl(w2 + 1, zb - za, L2, 0, za)
-        a -= cyl(2.95, zb - za + 2, 0, 0, za - 1)                                   # 핀 압입 Ø5.9
+        a -= cyl(2.6, zb - za + 2, 0, 0, za - 1)                                    # M5 볼트 통과 Ø5.2
         return a - end_cut
     b = Body('distL')
     b.add(f'원위 링크 L L2={L2:.0f} (PETG 3D프린트, 박스 {F["dist_w"]:.0f}x{dl1 - dl0:.0f}~{F["dist_tall"][0] - dl0:.0f} 벽 {F["dist_wall"]:.0f})',
-          wrist_bolt_holes(dist_link(dl0, dl1, cyl(2.95, 40, L2, 0, dl0 - 5), F['dist_tall'][0]) + cyl(20, dl1 - dl0, L2, 0, dl0) - cyl(2.95, 40, L2, 0, dl0 - 5),
+          wrist_bolt_holes(dist_link(dl0, dl1, cyl(3.2, 40, L2, 0, dl0 - 5), F['dist_tall'][0]) + cyl(20, dl1 - dl0, L2, 0, dl0) - cyl(3.2, 40, L2, 0, dl0 - 5),
                            L2, dl1, dl1 - 4, dl0), MAKE, note='V5: 끝 보스 Ø32 -> Ø40, 손목 브래킷 M3x20 x4 (원위 R을 달기 전에 위에서)')
-    b.add(f'힌지핀 Ø6 g7 (회사재고 E-SHCCG6-73, {dl1 - z0 + 3:.0f}mm로 절단)', Pos(0, 0, dl1) * lib.hinge_pin(dl1 - z0 + 3), STOCK,
-          note='원위 링크에 압입, 근위 링크 626 2개 관통, 아래 멈춤링')
+    b.add(f'팔꿈치 M5 핀 볼트 CB5-{_m5len(dl1 - z0 + 8)} (구매) + Kobra 나일론 너트', Pos(0, 0, dl1) * lib.m5_pin_bolt(_m5len(dl1 - z0 + 8)), BUY,
+          note='원위 링크 + 스페이서 + 625 안륜 2개를 한 번에 조여 고정 (안륜만 조임, 외륜은 근위 링크 압입)')
     b.add('팔꿈치 와셔 (3D프린트)', cyl(6, dl0 - z1, 0, 0, z1) - cyl(3.2, 20, 0, 0, z1 - 5), MAKE)
-    b.add(f'힌지핀 Ø6 g7 (회사재고 E-SHCCG6-75, 끝단 {dr1 - dl0 + 1:.0f}mm로 절단)', Pos(L2, 0, dr1 + 1) * lib.hinge_pin(dr1 - dl0 + 1, ring=False), STOCK,
-          note='원위L 끝에 압입, 원위R 626 관통, 위 플랜지로 고정')
+    b.add(f'끝단 M5 핀 볼트 CB5-{_m5len(dr1 - dl0 + 1)} (구매, 원위L 끝 M5 인서트에 체결)', Pos(L2, 0, dr1 + 1) * lib.m5_pin_bolt(_m5len(dr1 - dl0 + 1), nut=False), BUY,
+          note='원위R 625 2개 관통, 원위L 끝 M5 열압입 인서트에 조임 (손목 브래킷과 간섭 없게 아래 너트 없음)')
     hub_top_t, dog_z = tip_wrist5(b, L2, dl0)
     bodies.append(b)
     b = Body('distR')
-    endR = cyl(9.5, 6, L2, 0, dr0 - 0.01) + cyl(9.5, 6, L2, 0, dr1 - 6 + 0.01) + cyl(3.5, 40, L2, 0, dr0 - 5)
+    endR = cyl(8, 5, L2, 0, dr0 - 0.01) + cyl(8, 5, L2, 0, dr1 - 5 + 0.01) + cyl(3.0, 40, L2, 0, dr0 - 5)
     b.add(f'원위 링크 R L2={L2:.0f} (PETG 3D프린트, 박스 {F["dist_w"]:.0f}x{dr1 - dr0:.0f}~{F["dist_tall"][1] - dr0:.0f} 벽 {F["dist_wall"]:.0f})', dist_link(dr0, dr1, endR, F['dist_tall'][1]), MAKE)
-    for zb in (dr0, dr1 - 6):
-        b.add('626ZZ 베어링 (끝단, 구매)', Pos(L2, 0, zb) * lib.bearing_626(), BUY)
-    b.add(f'힌지핀 Ø6 g7 (회사재고 E-SHCCG6-73, {dr1 - z0 + 3:.0f}mm로 절단)', Pos(0, 0, dr1) * lib.hinge_pin(dr1 - z0 + 3), STOCK,
-          note='원위 링크에 압입, 근위 링크 626 2개 관통, 아래 멈춤링')
+    for zb in (dr0, dr1 - 5):
+        b.add('625ZZ 베어링 (끝단, Kobra 여분 V휠에서 분해)', Pos(L2, 0, zb) * lib.bearing_625(), KOBRA)
+    b.add(f'팔꿈치 M5 핀 볼트 CB5-{_m5len(dr1 - z0 + 8)} (구매) + Kobra 나일론 너트', Pos(0, 0, dr1) * lib.m5_pin_bolt(_m5len(dr1 - z0 + 8)), BUY,
+          note='원위 링크 + 스페이서 + 625 안륜 2개를 한 번에 조여 고정')
     b.add('팔꿈치 스페이서 Ø12 (3D프린트)', cyl(6, dr0 - z1, 0, 0, z1) - cyl(3.2, 40, 0, 0, z1 - 5), MAKE)
     b.add('끝단 스페이서 (3D프린트)', cyl(6, dr0 - dl1, L2, 0, dl1) - cyl(3.2, 40, L2, 0, dl1 - 5), MAKE)
     bodies.append(b)

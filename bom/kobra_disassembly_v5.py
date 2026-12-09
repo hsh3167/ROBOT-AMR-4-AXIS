@@ -1,0 +1,65 @@
+"""Kobra 2 Max 2대에서 분해해서 쓸 것 (V5). make_bom_v5.py(엑셀 시트) 와 sim/build_sim.py(시뮬 표) 가 같이 씀.
+area  = Kobra 의 어느 부위에서 빼는지 (분해 순서대로)
+have  = Kobra 2대 합계 보유 수 (확인됨 / 추정 표시는 note 에)
+serial, fivebar = 로봇마다 필요한 수
+use   = 로봇에서 쓰는 곳,  note = 분해 요령 / 주의"""
+
+AREAS = ['1 전장 박스 (본체 아래)', '2 Z축 (좌우 세로 기둥)', '3 갠트리 (X빔 양끝 Z 캐리지)', '4 X축 · 프린트헤드',
+         '5 센서', '6 베드', '7 배선 · 나사']
+
+KOBRA = [
+    # --- 1 전장 박스
+    dict(area=0, part='메인보드 Trigorilla Spe A', have=2, serial=1, fivebar=1, use='제어 (X->J1, Y->J2, Z->Z, E->손목)',
+         note='커넥터 위치 사진 찍어 두고 뺄 것. 구멍 간격 실측 118.27/117.73 x 75.15. 남는 1장은 예비'),
+    dict(area=0, part='PSU 24V 500W (Chengliang P500W24V)', have=2, serial=1, fivebar=1, use='24V 주전원, 인클로저 뒤에 세워서',
+         note='AC 선 분리 전에 반드시 코드 뽑고 5분 대기 (콘덴서 방전)'),
+    dict(area=0, part='보드 냉각팬 80x80 24V', have=2, serial=1, fivebar=1, use='인클로저 보드 냉각', note=''),
+    dict(area=0, part='AC 인렛 + 스위치 + 퓨즈 모듈 (링 단자 선 포함)', have=2, serial=1, fivebar=1, use='뒤판 전원 입력',
+         note='L/N/PE 링 단자 선째로 떼기. PE 선은 바닥판 접지에 다시 씀'),
+    dict(area=0, part='AC 전원 코드', have=2, serial=1, fivebar=1, use='AC 인렛', note=''),
+    # --- 2 Z축
+    dict(area=1, part='Z 모터 (35 mm급 스테퍼)', have=4, serial=3, fivebar=3, use='직렬 J1·J2·Z / 5절 관절 A·B·Z',
+         note='커플러 그대로 붙여서 빼면 편함. 남는 1개 예비'),
+    dict(area=1, part='T8x8 리드스크루 (약 600 mm)', have=4, serial=1, fivebar=1, use='Z 승강',
+         note='아래 Ø5 저널 쪽을 살려 자름 (직렬 228 / 5절 256 mm). 휜 것 말고 곧은 것 고르기'),
+    dict(area=1, part='강성 커플러 5-5', have=4, serial=1, fivebar=1, use='Z 모터 - 리드스크루', note=''),
+    dict(area=1, part='T8 안티백래시 너트 (+ M3 나사 2)', have=4, serial=1, fivebar=1, use='Z 캐리지', note='갠트리 양끝 Z 캐리지에 붙어 있음'),
+    dict(area=1, part='세로 기둥 알루 프로파일 2040 V슬롯', have=4, serial=1, fivebar=1, use='Z 기둥',
+         note='직렬 298 / 5절 325 mm로 절단, 끝면 직각. 휠 닿는 면 흠집 없는 것'),
+    dict(area=1, part='프로파일 T너트 M5', have=8, serial=4, fivebar=4, use='기둥 - 컬럼 발 고정', note='보유 수 추정 (프레임 조립부에서)'),
+    # --- 3 갠트리
+    dict(area=2, part='POM V휠 Ø24 (625ZZ 2개 들어 있음) + 볼트', have=12, serial=4, fivebar=4, use='Z 캐리지 휠',
+         note='1대에 6개 (편심 2). 휠 상태 좋은 것 4개'),
+    dict(area=2, part='편심너트 + 휠 스페이서', have=4, serial=4, fivebar=4, use='Z 캐리지 휠 예압', note='편심너트 2개는 꼭 필요'),
+    dict(area=2, part='625ZZ (여분 V휠 3개에서 빼냄)', have=16, serial=0, fivebar=6, use='5절 팔꿈치 4 + 끝단 2',
+         note='휠 옆에서 육각렌치로 밀어 빼기. 휠은 버려도 됨'),
+    dict(area=2, part='M5 나일론 너트', have=12, serial=0, fivebar=2, use='5절 팔꿈치 핀 볼트 (볼트는 CB5 구매)', note='V휠 볼트에서'),
+    # --- 4 X축 · 헤드
+    dict(area=3, part='X 모터', have=1, serial=1, fivebar=1, use='손목 직결', note='사용자 확인: 1개뿐. 케이블째로'),
+    dict(area=3, part='프린트헤드 어댑터 보드 PrintHead_V1.0.1', have=2, serial=1, fivebar=1, use='캐리지 판 아래, E-CON 리본 -> 끝단 케이블',
+         note='헤드 커버 열고 커넥터만 뽑기'),
+    dict(area=3, part='E-CON 리본 케이블 (보드 - 헤드)', have=2, serial=1, fivebar=1, use='보드 -> 캐리지 어댑터 보드', note='양끝 커넥터 다치지 않게'),
+    dict(area=3, part='헤드 하네스 선 (팬·히터 선)', have=2, serial=1, fivebar=1, use='서보 3선 (24V->강압 6.8V, 신호)', note='선만 필요, 히터 카트리지는 버림'),
+    # --- 5 센서
+    dict(area=4, part='리밋 스위치 모듈 (X·Y, 원래 나사 포함)', have=4, serial=3, fivebar=3, use='직렬 J1·J2·손목 / 5절 A·B·손목 원점',
+         note='레버 휘지 않게. 케이블째로'),
+    dict(area=4, part='필라멘트 센서', have=2, serial=1, fivebar=1, use='Z 원점 스위치 (컬럼 윗캡 아래)', note=''),
+    # --- 6 베드
+    dict(area=5, part='베드 알루판 3t 430x430', have=2, serial=1, fivebar=1, use='바닥판 (넘어짐 방지)',
+         note='히터 시트·자석 시트는 떼어 냄. 베이스판 M5 x6만 추가 드릴'),
+    # --- 7 배선·나사
+    dict(area=6, part='모터 케이블 (XH)', have=8, serial=4, fivebar=4, use='모터 4개', note='모터에 붙은 채로'),
+    dict(area=6, part='리밋·센서 케이블', have=6, serial=4, fivebar=4, use='원점 스위치 4개', note=''),
+    dict(area=6, part='PSU/베드 전원선 AWG18', have=2, serial=1, fivebar=1, use='PSU -> 비상정지 -> 보드', note='베드 히터 선 길이가 넉넉함'),
+    dict(area=6, part='나사 M3x16', have=40, serial=10, fivebar=10, use='모터 기둥 8 + 클램프 2', note='보유 수 추정'),
+    dict(area=6, part='나사 M3x6~10 + 너트', have=40, serial=4, fivebar=4, use='AC 인렛 2 + 어댑터 보드 2', note='보유 수 추정'),
+    dict(area=6, part='나사 M5 (10~30) + 너트', have=30, serial=12, fivebar=12, use='바닥판 6, 컬럼 발 4, 윗캡 2', note='보유 수 추정'),
+    dict(area=6, part='케이블타이 / 스파이럴 튜브', have=1, serial=1, fivebar=1, use='배선 정리', note='남는 것 전부'),
+]
+
+SKIP = ('Y 모터 (사용 안 함), 핫엔드·익스트루더 (팬 선만 씀), 화면, 베드 히터, 프레임 가로 프로파일, '
+        'X·Y 벨트·풀리, 베드 자석 시트. 위 목록 외에는 분해할 필요 없음')
+
+
+def for_robot(robot):
+    return [dict(k, area=AREAS[k['area']], need=k[robot]) for k in KOBRA if k[robot] > 0]

@@ -1,7 +1,7 @@
 ISO-10303-21;
 HEADER;
 FILE_DESCRIPTION(('Open CASCADE Model'),'2;1');
-FILE_NAME('serial_scara','2026-12-09T06:45:23',('Author'),(
+FILE_NAME('serial_scara','2026-12-09T08:01:14',('Author'),(
     'Open CASCADE'),'Open CASCADE STEP processor 8.0','build123d',
   'Unknown');
 FILE_SCHEMA(('AUTOMOTIVE_DESIGN { 1 0 10303 214 1 1 1 1 }'));
@@ -27818,8 +27818,11 @@ SHAPE_REPRESENTATION_RELATIONSHIP() );
 #23463 = PRODUCT_DEFINITION_SHAPE('','',#23464);
 #23464 = PRODUCT_DEFINITION('design','',#23465,#23468);
 #23465 = PRODUCT_DEFINITION_FORMATION('','',#23466);
-#23466 = PRODUCT('base:비상정지 버섯 스위치 NC 22 mm (구매)',
-  'base:비상정지 버섯 스위치 NC 22 mm (구매)','',(#23467));
+#23466 = PRODUCT(
+'base:비상정지 버섯 스위치 Ø22 1b(NC), 접점 10 A급 
+(구매, 24V 직접 차단)',
+'base:비상정지 버섯 스위치 Ø22 1b(NC), 접점 10 A급 
+(구매, 24V 직접 차단)','',(#23467));
 #23467 = PRODUCT_CONTEXT('',#2,'mechanical');
 #23468 = PRODUCT_DEFINITION_CONTEXT('part definition',#2,'design');
 #23469 = ADVANCED_BREP_SHAPE_REPRESENTATION('',(#11,#23470),#24070);
@@ -28526,8 +28529,8 @@ SHAPE_REPRESENTATION_RELATIONSHIP() );
 #24078 = PRODUCT_DEFINITION_SHAPE('Placement','Placement of an item',
   #24079);
 #24079 = NEXT_ASSEMBLY_USAGE_OCCURRENCE('151',
-  'base:비상정지 버섯 스위치 NC 22 mm (구매)','',#5,#23464,$
-  );
+'base:비상정지 버섯 스위치 Ø22 1b(NC), 접점 10 A급 
+(구매, 24V 직접 차단)','',#5,#23464,$);
 #24080 = PRODUCT_RELATED_PRODUCT_CATEGORY('part',$,(#23466));
 #24081 = SHAPE_DEFINITION_REPRESENTATION(#24082,#24088);
 #24082 = PRODUCT_DEFINITION_SHAPE('','',#24083);

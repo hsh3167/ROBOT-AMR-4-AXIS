@@ -85,6 +85,8 @@
   <h2>데모 설정</h2>
   <div class="row"><label>최대 속도 (mm/s)</label><input id="svel" type="range" min="20" max="400" step="10"><span class="v" id="vvel"></span></div>
   <div class="row"><label>데모 가속 (m/s²)</label><input id="sdacc" type="range" min="0.1" max="3" step="0.05"><span class="v" id="vdacc"></span></div>
+  <h2>구매 목록 (미스미 형번, 단가는 추정)</h2><div id="buy"></div>
+  <h2>Kobra 분해 목록 (2대에서 뺄 것, 부위 순서)</h2><div id="kobra"></div>
   <h2>부품 목록 (모델 기준, 누르면 3D에서 표시)</h2><div id="bom"></div>
 </div>
 </div>
@@ -174,7 +176,7 @@ const tipMass = pay => MASS.motor + MASS.wristBracket + MASS.servo + MASS.gripMe
 // ---------- 5절 링크 ----------
 const RF = buildRobot('fivebar');
 { const A = RF.M.arm, d=A.d, L1=A.L1, L2=A.L2;
-  RF.title = '5절 링크 SCARA V5 보강판'; RF.sub = `d=${d}, L1=${L1}, L2=${L2} mm · 구조 전부 PETG 3D프린트 · 두 관절 = 숄더볼트 Ø12 + 6001 2개, 모터 2개는 공용 브리지에 거꾸로 · 팔꿈치·끝단 힌지핀 Ø6 + 626 · 랙앤피니언 그리퍼 (집게 한쪽 0~12 mm) · 구매 45,200원 · 책상 위 단독형`;
+  RF.title = '5절 링크 SCARA V5 보강판'; RF.sub = `d=${d}, L1=${L1}, L2=${L2} mm · 구조 전부 PETG 3D프린트 · 두 관절 = 숄더볼트 Ø12 + 6001 2개, 모터 2개는 공용 브리지에 거꾸로 · 팔꿈치·끝단 M5 볼트 + Kobra 625ZZ (V휠 분해) · 랙앤피니언 그리퍼 (집게 한쪽 0~12 mm) · 구매 21,400원 · 책상 위 단독형`;
   RF.home = { x:0, y:170 }; RF.pick = { x:-90, y:250 }; RF.place = { x:100, y:170 };   // 둘 다 로봇 앞 책상 위
   RF.solve = (x,y) => {
     const o={};
@@ -207,7 +209,7 @@ const RF = buildRobot('fivebar');
 // ---------- 직렬 ----------
 const RS = buildRobot('serial');
 { const A = RS.M.arm, L1=A.L1, L2=A.L2, CS = RS.M.common, col = [[CS.col_x,CS.col_y],[-CS.col_x,CS.col_y]];
-  RS.title = '직렬 SCARA V5 보강판'; RS.sub = `L1=${L1}, L2=${L2} mm · 구조 전부 PETG 3D프린트 · 관절축 = 회사재고 숄더볼트 Ø12 + 6001 2개, 모터는 거꾸로 매달아 허브를 클램프 · 랙앤피니언 그리퍼 · 구매 37,500원 · 책상 위 단독형`;
+  RS.title = '직렬 SCARA V5 보강판'; RS.sub = `L1=${L1}, L2=${L2} mm · 구조 전부 PETG 3D프린트 · 관절축 = 회사재고 숄더볼트 Ø12 + 6001 2개, 모터는 거꾸로 매달아 허브를 클램프 · 랙앤피니언 그리퍼 · 구매 19,900원 · 책상 위 단독형`;
   RS.home = { x:0, y:190 }; RS.pick = { x:-90, y:250 }; RS.place = { x:180, y:10 };    // 로봇 앞 책상 -> 오른쪽 옆 바닥판 위 내려놓는 자리
   const seg=(p,a,b)=>{ const ab=[b[0]-a[0],b[1]-a[1]], t=Math.max(0,Math.min(1,((p[0]-a[0])*ab[0]+(p[1]-a[1])*ab[1])/(ab[0]**2+ab[1]**2))); return Math.hypot(p[0]-a[0]-t*ab[0],p[1]-a[1]-t*ab[1]); };
   RS.solve = (x,y) => { const c2=(x*x+y*y-L1*L1-L2*L2)/(2*L1*L2); if (!(Math.abs(c2)<=1)) return null;
@@ -291,6 +293,15 @@ function bomHTML(M){ const agg={};
   for (const parts of Object.values(M.bodies)) for (const p of parts){ const k=p.tag+'|'+p.name; agg[k]=(agg[k]||0)+1; }
   const col={ '회사재고':'#e8892b','Kobra':'#3b7dd8','구매':'#d64545','제작':'#98a2b3' };
   return '<table class="bom">'+Object.entries(agg).sort().map(([k,n])=>{ const [t,nm]=k.split('|'); return `<tr data-name="${nm.replace(/"/g,'&quot;')}"><td><span class="tag" style="background:${col[t]}">${t}</span></td><td>${nm}${n>1?' ×'+n:''}</td></tr>`; }).join('')+'</table>'; }
+function buyHTML(M){ const P=M.purchase||[]; if(!P.length) return '';
+  const cnt={}; for (const parts of Object.values(M.bodies)) for (const p of parts) if(p.tag==='구매') cnt[p.name]=(cnt[p.name]||0)+1;
+  let tot=0; const rows=P.map(q=>{ const n=q.qty ?? Object.entries(cnt).filter(([k])=>k.includes(q.item)).reduce((a,[,v])=>a+v,0); tot+=n*q.price;
+    return `<tr><td>${q.item}<br><span class="note">${q.spec}</span></td><td><b>${q.code}</b><br><span class="note">${q.maker}</span></td><td style="text-align:right">${n}</td><td style="text-align:right">${(n*q.price).toLocaleString()}</td></tr>`; }).join('');
+  return `<table class="bom"><tr><th>품목</th><th>형번 · 구매처</th><th>수량</th><th>원</th></tr>${rows}<tr><td colspan="3"><b>합계 (추정)</b></td><td style="text-align:right"><b>${tot.toLocaleString()}</b></td></tr></table><div class="note">"(확인)" 표시는 주문 전에 미스미 사이트에서 사양을 다시 확인. 엑셀 BOM: bom/SCARA_V5_BOM.xlsx</div>`; }
+function kobraHTML(M){ const K=M.kobra||[]; if(!K.length) return ''; let last='';
+  const rows=K.map(k=>{ const h = k.area!==last ? `<tr><td colspan="3" style="background:#3b7dd822"><b>${k.area}</b></td></tr>` : ''; last=k.area;
+    return h+`<tr><td>${k.part}<br><span class="note">${k.use}${k.note?' · '+k.note:''}</span></td><td style="text-align:right">${k.need}</td><td style="text-align:right">${k.have}</td></tr>`; }).join('');
+  return `<table class="bom"><tr><th>부품 · 쓰는 곳 · 요령</th><th>필요</th><th>보유 (2대)</th></tr>${rows}</table><div class="note"><b>분해 안 해도 되는 것:</b> ${M.kobraSkip}</div>`; }
 let cmpDiv=null;
 function setRobot(key){
   document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.dataset.r===key));
@@ -300,7 +311,7 @@ function setRobot(key){
   resize();
   stopDemo(); R=ROB[key];
   for (const r of Object.values(ROB)) r.root.visible=(r===R);
-  ui('title').textContent=R.title; ui('subtitle').textContent=R.sub; ui('massnote').textContent=R.massNote; ui('bom').innerHTML=bomHTML(R.M);
+  ui('title').textContent=R.title; ui('subtitle').textContent=R.sub; ui('massnote').textContent=R.massNote; ui('bom').innerHTML=bomHTML(R.M); ui('buy').innerHTML=buyHTML(R.M); ui('kobra').innerHTML=kobraHTML(R.M);
   ui('bom').querySelectorAll('tr').forEach(tr=>tr.onclick=()=>selectByName(tr.dataset.name)); clearSel(); setSectionDefaults();
   Object.assign(S,{ x:R.home.x, y:R.home.y, z:50, yaw:0, grip:10 }); objState='table'; obj.position.set(R.pick.x,R.pick.y,objZ(R.pick.x,R.pick.y)); obj.rotation.z=0;
   trailN=0; trailGeo.setDrawRange(0,0); sync(); refresh();
@@ -326,11 +337,11 @@ function showCompare(){
     <tr><td>작업영역 최악 자세의 최대 가속<br><span class="note">페이로드 200 g, 모터 0.2 Nm 가정, 마진 2배</span></td><td><b>${sf.amin.toFixed(2)} m/s²</b></td><td><b>${ss.amin.toFixed(2)} m/s²</b></td></tr>
     <tr><td>Z 캐리지 범위 (스트로크 100)</td><td>${F.info.zc_min} ~ ${F.info.zc_max} mm</td><td>${Sm.info.zc_min} ~ ${Sm.info.zc_max} mm</td></tr>
     <tr><td>컬럼 높이 / 베이스판</td><td>${F.info.col_h} mm / ${F.common.base_x[1]-F.common.base_x[0]} × ${F.common.base_y[1]-F.common.base_y[0]} mm</td><td>${Sm.info.col_h} mm / ${Sm.common.base_x[1]-Sm.common.base_x[0]} × ${Sm.common.base_y[1]-Sm.common.base_y[0]} mm</td></tr>
-    <tr><td>구동 관절 베어링</td><td>6001 × 4 (BGHK 홀더에서 분해) · 축 = 회사재고 숄더볼트 Ø12 · 팔꿈치·끝단 = 힌지핀 Ø6 + 626 × 6 (구매)</td><td>6001 × 4 (BGHK 홀더에서 분해) · 축 = 회사재고 숄더볼트 Ø12, 프린트 허브에 압입</td></tr>
-    <tr><td>구매 비용 (예산 5만 원)</td><td><b>45,200원</b> (V5, 3D프린트 0원으로 계산)</td><td><b>37,500원</b> (V5, 3D프린트 0원으로 계산)</td></tr>
+    <tr><td>구동 관절 베어링</td><td>6001 × 4 (BGHK 홀더에서 분해) · 축 = 회사재고 숄더볼트 Ø12 · 팔꿈치·끝단 = M5 볼트 CB5 × 3 (구매) + 625ZZ × 6 (Kobra V휠에서 분해)</td><td>6001 × 4 (BGHK 홀더에서 분해) · 축 = 회사재고 숄더볼트 Ø12, 프린트 허브에 압입</td></tr>
+    <tr><td>구매 비용 (예산 5만 원)</td><td><b>21,400원</b> (V5, 미스미 형번 반영, 3D프린트 0원)</td><td><b>19,900원</b> (V5, 미스미 형번 반영, 3D프린트 0원)</td></tr>
     <tr><td>모델 부품 수 (재고 / Kobra / 구매 / 제작)</td><td>${cnt(F,'회사재고')} / ${cnt(F,'Kobra')} / ${cnt(F,'구매')} / ${cnt(F,'제작')}</td><td>${cnt(Sm,'회사재고')} / ${cnt(Sm,'Kobra')} / ${cnt(Sm,'구매')} / ${cnt(Sm,'제작')}</td></tr>
     <tr><td>장점</td><td>움직이는 쪽에 XY 모터가 없어 가속 여유가 큼. 두 팔이 끝점을 함께 잡음</td><td>작업영역이 넓고 부품이 적음. 오른쪽 옆에 내려놓기 가능. 예산 5만 원 안</td></tr>
-    <tr><td>단점</td><td>작업영역이 로봇 앞쪽 직사각형으로 제한됨. 수동 핀 관절 3개, 626 구매. PETG 끝 처짐 약 0.8 mm (보수적 계산, 200 g)</td><td>팔꿈치 모터(약 0.48 kg)를 J1 모터가 계속 돌려야 해서 가속이 낮음. PETG 링크라 끝단 처짐 약 0.5 mm (200 g)</td></tr>
+    <tr><td>단점</td><td>작업영역이 로봇 앞쪽 직사각형으로 제한됨. 수동 핀 관절 3개 (M5 볼트 + 625ZZ, 핀 지름이 작아 유격 관리 필요). PETG 끝 처짐 약 0.8 mm (보수적 계산, 200 g)</td><td>팔꿈치 모터(약 0.48 kg)를 J1 모터가 계속 돌려야 해서 가속이 낮음. PETG 링크라 끝단 처짐 약 0.5 mm (200 g)</td></tr>
     </table>
     <div style="display:flex;gap:32px;max-width:960px;margin-top:18px"><div style="flex:1"><h2>① 5절 링크 부품 목록</h2>${bomHTML(F)}</div><div style="flex:1"><h2>② 직렬 부품 목록</h2>${bomHTML(Sm)}</div></div>
     <p class="note">계산은 이 페이지의 준정적 모델과 가정 질량 기준입니다. 모터 토크를 실측하면 다시 봐야 합니다.</p>`;
@@ -373,6 +384,7 @@ function selectByName(name, clicked){
     <tr><td>수량</td><td>이 로봇에 ${sel.length}개 (모델 기준)</td></tr>
     <tr><td>외형 크기</td><td>${dims} mm (부품 좌표 X × Y × Z)</td></tr>
     ${p.note?`<tr><td>비고</td><td>${p.note}</td></tr>`:''}
+    ${p.misumi?`<tr><td>구매 형번</td><td><b>${p.misumi}</b></td></tr>`:''}
     <tr><td>모델 파일</td><td>${p.file}</td></tr></table>
     <div class="row" style="margin-top:6px"><button id="pIso">이 부품만 보기</button><button id="pHide">숨기기</button><button id="pAll">모두 보이기</button></div>`;
   ui('pinfo').style.display='block';
