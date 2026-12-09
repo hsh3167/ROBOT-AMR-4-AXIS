@@ -16,6 +16,8 @@ KOBRA = [
     dict(area=0, part='보드 냉각팬 80x80 24V', have=2, serial=1, fivebar=1, use='인클로저 보드 냉각', note=''),
     dict(area=0, part='AC 인렛 + 스위치 + 퓨즈 모듈 (링 단자 선 포함)', have=2, serial=1, fivebar=1, use='뒤판 전원 입력',
          note='L/N/PE 링 단자 선째로 떼기. PE 선은 바닥판 접지에 다시 씀'),
+    dict(area=0, part='바닥 발 (본체 바닥 모서리 4개, 원래 나사 포함)', have=8, serial=4, fivebar=4, use='바닥판(베드 알루판) 모서리 미끄럼 방지 발',
+         note='V5.4: TPU 프린터가 없어 TPU 발 대신. 모델은 Ø30 x 12, M4 가정 -> 실물 치수 확인. 고무가 굳었으면 바닥에 고무판 조각 덧댐'),
     dict(area=0, part='AC 전원 코드', have=2, serial=1, fivebar=1, use='AC 인렛', note=''),
     # --- 2 Z축
     dict(area=1, part='Z 모터 (35 mm급 스테퍼)', have=4, serial=3, fivebar=3, use='직렬 J1·J2·Z / 5절 관절 A·B·Z',
@@ -58,6 +60,22 @@ SKIP = ('Y 모터 (사용 안 함), 핫엔드·익스트루더 (팬 선만 씀),
         'X·Y 벨트·풀리, 베드 자석 시트. 위 목록 외에는 분해할 필요 없음')
 
 
+# V5.4 (사용자 2026-12-09 "볼트들이 정말 코브라에서 분해해서 사용이 가능한지 한번 더 확인"):
+# 공개 자료로 확인되는 것은 지름까지 (공식 설명서의 렌치 크기 + Kobra2MaxInsights 분해 사진). 길이별 수량은 어디에도 없음.
+SCREW_SRC = {
+    'M2.5': ('리밋 스위치 원래 셀프탭 (스위치마다 2개)', '확인: 스위치 모듈 사진에 나사 2개'),
+    'M3': ('모터 고정 (Z 4개 x4, X·Y·E 모터), 헤드 고정 (설명서: 2.5 mm 렌치), 보드·팬·어댑터 보드·T8 너트(2개씩)', '지름 확인, 길이별 수량 미확인'),
+    'M4': ('운송 고정판 4개·필라멘트 홀더 (설명서: 3 mm 렌치), 대각 지지대 (렌치 + 스패너 = 너트), PSU 고정', '지름 확인, 길이 미확인'),
+    'M5': ('갠트리-베이스 고정 (설명서: 4 mm 렌치), V휠 볼트 + 나일론 너트 (분해 사진), 프레임 T너트', '지름 확인, 길이 미확인'),
+}
+
+
+def _src(k):
+    import re
+    d = re.search(r'M([\d.]+)', k)[1]
+    return SCREW_SRC.get('M' + d, ('', ''))
+
+
 def _screws():
     """out/<robot>/bom.csv 의 '체결 ... (Kobra 분해)' 줄을 호칭별로 모음 (V5.2: 나사를 모델에 다 넣었으므로 수량은 모델 기준)"""
     import csv, os, re
@@ -79,7 +97,7 @@ def _screws():
     for k in sorted(cnt, key=key):
         u = sorted(use[k]); txt = ', '.join(u[:4]) + (f' 외 {len(u) - 4}곳' if len(u) > 4 else '')
         out.append(dict(area=6, part=('나사 ' if '너트' not in k else '') + k, have=None, serial=cnt[k]['serial'], fivebar=cnt[k]['fivebar'],
-                        use=txt, note='모델에 넣은 수량. 길이가 없으면 한 단계 긴 것을 머리 자리 깊이로 맞추거나 미스미 CB3/CB4/CB5'))
+                        use=txt, note=f'Kobra 출처: {_src(k)[0]} [{_src(k)[1]}]. 같은 길이가 없으면 한 단계 긴 것을 머리 자리 깊이로 맞추거나 미스미 CB 로 보충'))
     return out
 
 

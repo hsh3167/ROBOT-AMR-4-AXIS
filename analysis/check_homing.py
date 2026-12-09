@@ -47,10 +47,10 @@ if __name__ == '__main__':
     sweep('fivebar', 'proxB', (d / 2, 0), np.arange(F['lim_B'][1], F['lim_B'][1] + 40, 0.5), '근위', 'carriage', f"5절 J2(qB) 위쪽 (작업 최대 {F['lim_B'][1]}°)")
     sweep('serial', 'link1', (0, 0), np.arange(S['lim_1'][1], S['lim_1'][1] + 40, 0.5), '링크1', 'carriage', f"직렬 J1 위쪽 (작업 최대 {S['lim_1'][1]}°)")
     sweep('serial', 'link1', (0, 0), np.arange(S['lim_1'][0], S['lim_1'][0] - 40, -0.5), '링크1', 'carriage', f"직렬 J1 아래쪽 (작업 최소 {S['lim_1'][0]}°)")
-    # 직렬 J2: 링크2를 링크1 프레임에서 회전 (팔꿈치 x=L1), 링크1 의 스위치/범퍼와 비교
+    # 직렬 J2: 링크2를 링크1 프레임에서 회전 (팔꿈치 x=L1), 링크1 의 스위치/J2 하드스톱 스토퍼(V5.4, 범퍼 대체)와 비교
     L1 = S['L1']
     M, mov = meshes('serial', 'link2', '링크2')
-    _, sw = meshes('serial', 'link1', '원점 스위치'); _, bp = meshes('serial', 'link1', '범퍼'); _, arm1 = meshes('serial', 'link1', '링크1')
+    _, sw = meshes('serial', 'link1', '원점 스위치'); _, bp = meshes('serial', 'link1', 'J2 하드스톱'); _, arm1 = meshes('serial', 'link1', '링크1')
     _, wm = meshes('serial', 'link2', '손목 모터')
     r = {}
     for a in np.arange(-130, -185, -0.5):
@@ -62,7 +62,7 @@ if __name__ == '__main__':
     import kinematics as K
     zs = [(*S['ws_x'], *S['ws_y'])] + ([S['tray']] if 'tray' in S else [])
     need = min(K.serial_ik(x, y)['q2'] for (x0, x1, y0, y1) in zs for x in np.arange(x0, x1 + 1, 10) for y in np.arange(y0, y1 + 1, 10))
-    print(f"직렬 J2 (작업 최소 {need:.1f}°): 스위치 눌림 {r.get('sw')}°, 범퍼 접촉 {r.get('bp')}°, 손목모터-링크1 충돌 {r.get('wm')}°")
+    print(f"직렬 J2 (작업 최소 {need:.1f}°): 스위치 눌림 {r.get('sw')}°, 하드스톱 스토퍼 접촉 {r.get('bp')}°, 손목모터-링크1 충돌 {r.get('wm')}°")
 
     # Z: 캐리지를 zc_max 부터 위로 올리며 도그 기둥 -> Z 원점 스위치(레버), 휠 판 -> 위 스토퍼, 그리고 스토퍼까지 가는 동안 캐리지 전체가 스위치 몸체/캡에 닿는지
     for name in ('serial', 'fivebar'):

@@ -9,7 +9,7 @@ V4에서 바뀐 이유 (analysis/design_review_v5.md):
 """
 import math
 from build123d import *
-from lib import cyl, box, rbox, holes, SERVO, servo_35kg, nema17_kobra, limit_switch, STOCK, KOBRA, BUY, MAKE
+from lib import cyl, box, rbox, holes, xz_prism, gusset_y, SERVO, servo_35kg, nema17_kobra, limit_switch, STOCK, KOBRA, BUY, MAKE
 
 # ---------------------------------------------------------------- 기어 (모듈 1.5, 압력각 20°)
 GM, GZ = 1.5, 16                      # 피니언 16잇수 -> 피치원 Ø24
@@ -83,7 +83,15 @@ def finger(side):
 
 
 def pad(side):
-    p = box(-4, -2.5, -9, 9, Z_TIP + 2, Z_TIP + 42)
+    """V5.4: TPU 패드 (TPU 프린터 없음) 대신 손가락과 한 몸 PETG 톱니 (높이 1.5, 피치 2, 가로 홈 -> 미끄러져 빠지는 방향을 잡음).
+    닫힘 간격은 V5 와 같음 (톱니 끝 x = -2.5). 반환 = 손가락에 더할 형상"""
+    z0, z1 = Z_TIP + 2, Z_TIP + 42
+    pts = [(-4.01, z1), (-4.01, z0)]
+    z = z0
+    while z + 2 <= z1 + 1e-6:
+        pts += [(-2.5, z + 1.0), (-4.01, z + 2.0)]
+        z += 2.0
+    p = xz_prism(pts, 0, -9, 9)
     return p if side == 'L' else Rot(0, 0, 180) * p
 
 
@@ -124,7 +132,7 @@ def gripper_v5():
     fr -= Pos(-11, 9, -7) * Rot(0, 90, 0) * Cylinder(3.1, 5)                        # 볼트 머리 자리 (2.5 깊이)
     fr -= Pos(11, 9, -7) * Rot(0, 90, 0) * extrude(RegularPolygon(3.2, 6), 2.5, both=True)     # M3 너트 자리 (2.5 깊이)
     p['그리퍼 프레임: 손목 클램프 허브 + 서보 블록 + 양옆 벽 일체 (PETG 3D프린트)'] = (fr, MAKE, 'tool')
-    FAST.append((3, 20, (-8.5, 9, -7), (1, 0, 0), '그리퍼 허브 클램프 (손목 모터축)', BUY, 'sh', 17.0, 'nut', 'tool'))
+    FAST.append((3, 20, (-8.5, 9, -7), (1, 0, 0), '그리퍼 허브 클램프 (손목 모터축)', BUY, 'sh', (17.0, False, 1.8), 'nut', 'tool'))   # 너트 = 미스미 HNT3-ST3W-M3 (3종, 높이 1.8)
     p['35kg 디지털 서보 (회사재고, SPT5435LV 실측, 아래에서 끼우고 귀 M4 4개로 받침판에 고정)'] = (Pos(0, 0, Z_SV_BOT) * servo_35kg(), STOCK, 'tool')
     horn = cyl(12, Z_HORN[1] - Z_HORN[0], z=Z_HORN[0]) - cyl(3.0, 10, z=Z_HORN[0] - 1)
     horn = holes(horn, [(7 * math.cos(math.radians(a)), 7 * math.sin(math.radians(a))) for a in (45, 135, 225, 315)], 2.5, *Z_HORN)   # M3 암나사 x4
@@ -159,8 +167,7 @@ def gripper_v5():
             q = (x, 20.0, Z_ROOT[0] + 3) if side == 'L' else (-x, -20.0, Z_ROOT[0] + 3)
             FAST.append((3, 16, q, (0, 0, 1), f'집게 {side} -> 랙 {side}', KOBRA, 'sh', None, 'insert', jb))
         p[f'랙 {side} m1.5 (PETG 3D프린트 세워서, 채움 100%, M3 인서트 x2)'] = (rack(side), MAKE, jb)
-        p[f'그리퍼 집게 {side} (PETG 3D프린트 옆으로 눕혀서, 랙에 M3x16 x2)'] = (finger(side), MAKE, jb)
-        p[f'집게 패드 {side} (TPU, 접착)'] = (pad(side), MAKE, jb)
+        p[f'그리퍼 집게 {side} (PETG 3D프린트 옆으로 눕혀서, 톱니 패드 일체, 랙에 M3x16 x2)'] = (finger(side) + pad(side), MAKE, jb)
     return p, Z_TIP
 
 
@@ -172,9 +179,16 @@ def wrist_bracket(top, motor_L=34.0):
     """C자 손목 브래킷: 윗판 6 + 아랫판 6 + 양옆(±x) 벽 5.5, 앞뒤(±y)는 열려 있어 모터를 옆에서 밀어 넣음.
     top = 링크 아랫면 z. 반환 (브래킷, 모터 장착면 z, 스위치 위치 z)"""
     face = top - 6 - motor_L
-    up = rbox(-27, 27, -27, 27, top - 6, top, 4)
-    up = holes(up, WR_BOLT, 4.0, top - 6, top)                                    # M3 인서트 (윗면에서 압입)
-    bp = rbox(-27, 27, -27, 27, face - 6, face, 4) + box(20, 48, -27, 9, face - 6, face) - cyl(11.5, 10, 0, 0, face - 8)   # V5.2: 탭을 -y 27 까지 (스위치 PCB 가 탭 밖에 떠 있었음)
-    bp = holes(bp, [(sx * 15.5, sy * 15.5) for sx in (-1, 1) for sy in (-1, 1)], 3.4, face - 6, face)   # 모터 M3 x4 (아래에서)
-    walls = box(-27, -21.5, -27, 27, face - 0.01, top - 5.99) + box(21.5, 27, -27, 27, face - 0.01, top - 5.99)
-    return up + bp + walls, face
+    # V5.4: 윗판·양옆 벽·아랫판을 한 C 단면(XZ, 바깥 모서리 R5)으로 밀어내고 평면 모서리 R4 로 다듬음 (판 3장을 붙인 모양 제거)
+    sec = [(-27, face - 6), (27, face - 6), (27, top), (-27, top), (-27, face - 6)]
+    outer = xz_prism([(-27, face - 6), (27, face - 6), (27, top), (-27, top)], [5, 5, 5, 5], -27, 27)
+    outer &= rbox(-27, 27, -27, 27, face - 6.01, top + 0.01, 4)
+    c = outer - box(-21.5, 21.5, -28, 28, face, top - 6)
+    tab = rbox(14, 48, -27, 9, face - 6, face, 4)                                       # 스위치 탭 (끝 R4)
+    for gy in (-27, 5):                                                                  # 탭 위 삼각 리브 x2 (벽 바깥 -> 탭 끝)
+        tab += gusset_y(gy, gy + 4, 26.9, 46, face - 0.01, 22)
+    c += tab
+    c -= cyl(11.5, 10, 0, 0, face - 8)
+    c = holes(c, WR_BOLT, 4.0, top - 6, top)                                            # M3 인서트 (윗면에서 압입)
+    c = holes(c, [(sx * 15.5, sy * 15.5) for sx in (-1, 1) for sy in (-1, 1)], 3.4, face - 6, face)   # 모터 M3 x4 (아래에서)
+    return c, face

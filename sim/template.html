@@ -177,7 +177,7 @@ const tipMass = pay => MASS.motor + MASS.wristBracket + MASS.servo + MASS.gripMe
 // ---------- 5절 링크 ----------
 const RF = buildRobot('fivebar');
 { const A = RF.M.arm, d=A.d, L1=A.L1, L2=A.L2;
-  RF.title = '5절 링크 SCARA V5 보강판'; RF.sub = `d=${d}, L1=${L1}, L2=${L2} mm · 구조 전부 PETG 3D프린트 · 두 관절 = 숄더볼트 Ø12 + 6001ZZ 2개 (구매), 모터 2개는 공용 브리지에 거꾸로 · 팔꿈치·끝단 M5 볼트 + Kobra 625ZZ (V휠 분해) · 랙앤피니언 그리퍼 (집게 한쪽 0~12 mm) · 구매 31,400원 · 책상 위 단독형`;
+  RF.title = '5절 링크 SCARA V5 보강판'; RF.sub = `d=${d}, L1=${L1}, L2=${L2} mm · 구조 전부 PETG 3D프린트 · 두 관절 = 숄더볼트 Ø12 + 6001ZZ 2개 (구매), 모터 2개는 공용 브리지에 거꾸로 · 팔꿈치·끝단 M5 볼트 + Kobra 625ZZ (V휠 분해) · 랙앤피니언 그리퍼 (집게 한쪽 0~12 mm) · 구매 37,600원 (미스미 로그인 단가) · 책상 위 단독형`;
   RF.home = { x:0, y:170 }; RF.pick = { x:-90, y:250 }; RF.place = { x:100, y:170 };   // 둘 다 로봇 앞 책상 위
   RF.solve = (x,y) => {
     const o={};
@@ -210,7 +210,7 @@ const RF = buildRobot('fivebar');
 // ---------- 직렬 ----------
 const RS = buildRobot('serial');
 { const A = RS.M.arm, L1=A.L1, L2=A.L2, CS = RS.M.common, col = [[CS.col_x,CS.col_y],[-CS.col_x,CS.col_y]];
-  RS.title = '직렬 SCARA V5 보강판'; RS.sub = `L1=${L1}, L2=${L2} mm · 구조 전부 PETG 3D프린트 · 관절축 = 회사재고 숄더볼트 Ø12 + 6001ZZ 2개 (구매), 모터는 거꾸로 매달아 허브를 클램프 · 랙앤피니언 그리퍼 · 구매 29,900원 · 책상 위 단독형`;
+  RS.title = '직렬 SCARA V5 보강판'; RS.sub = `L1=${L1}, L2=${L2} mm · 구조 전부 PETG 3D프린트 · 관절축 = 회사재고 숄더볼트 Ø12 + 6001ZZ 2개 (구매), 모터는 거꾸로 매달아 허브를 클램프 · 랙앤피니언 그리퍼 · 구매 35,100원 (미스미 로그인 단가) · 책상 위 단독형`;
   RS.home = { x:0, y:190 }; RS.pick = { x:-90, y:250 }; RS.place = { x:180, y:10 };    // 로봇 앞 책상 -> 오른쪽 옆 바닥판 위 내려놓는 자리
   const seg=(p,a,b)=>{ const ab=[b[0]-a[0],b[1]-a[1]], t=Math.max(0,Math.min(1,((p[0]-a[0])*ab[0]+(p[1]-a[1])*ab[1])/(ab[0]**2+ab[1]**2))); return Math.hypot(p[0]-a[0]-t*ab[0],p[1]-a[1]-t*ab[1]); };
   RS.solve = (x,y) => { const c2=(x*x+y*y-L1*L1-L2*L2)/(2*L1*L2); if (!(Math.abs(c2)<=1)) return null;
@@ -340,7 +340,7 @@ function showCompare(){
     <tr><td>Z 캐리지 범위 (스트로크 100)</td><td>${F.info.zc_min} ~ ${F.info.zc_max} mm</td><td>${Sm.info.zc_min} ~ ${Sm.info.zc_max} mm</td></tr>
     <tr><td>컬럼 높이 / 베이스판</td><td>${F.info.col_h} mm / ${F.common.base_x[1]-F.common.base_x[0]} × ${F.common.base_y[1]-F.common.base_y[0]} mm</td><td>${Sm.info.col_h} mm / ${Sm.common.base_x[1]-Sm.common.base_x[0]} × ${Sm.common.base_y[1]-Sm.common.base_y[0]} mm</td></tr>
     <tr><td>구동 관절 베어링</td><td>6001ZZ × 4 (구매, BGHK 홀더에서 분해 불가) · 축 = 회사재고 숄더볼트 Ø12 · 팔꿈치·끝단 = M5 볼트 CB5 × 3 (구매) + 625ZZ × 6 (Kobra V휠에서 분해)</td><td>6001ZZ × 4 (구매, BGHK 홀더에서 분해 불가) · 축 = 회사재고 숄더볼트 Ø12, 프린트 허브에 압입</td></tr>
-    <tr><td>구매 비용 (예산 5만 원)</td><td><b>31,400원</b> (V5, 미스미 형번 반영, 3D프린트 0원)</td><td><b>29,900원</b> (V5, 미스미 형번 반영, 3D프린트 0원)</td></tr>
+    <tr><td>구매 비용 (예산 5만 원)</td><td><b>37,600원</b> (V5.4, 미스미 로그인 단가 VAT 포함, 3D프린트 0원)</td><td><b>35,100원</b> (V5.4, 미스미 로그인 단가 VAT 포함, 3D프린트 0원)</td></tr>
     <tr><td>모델 부품 수 (재고 / Kobra / 구매 / 제작)</td><td>${cnt(F,'회사재고')} / ${cnt(F,'Kobra')} / ${cnt(F,'구매')} / ${cnt(F,'제작')}</td><td>${cnt(Sm,'회사재고')} / ${cnt(Sm,'Kobra')} / ${cnt(Sm,'구매')} / ${cnt(Sm,'제작')}</td></tr>
     <tr><td>장점</td><td>움직이는 쪽에 XY 모터가 없어 가속 여유가 큼. 두 팔이 끝점을 함께 잡음</td><td>작업영역이 넓고 부품이 적음. 오른쪽 옆에 내려놓기 가능. 예산 5만 원 안</td></tr>
     <tr><td>단점</td><td>작업영역이 로봇 앞쪽 직사각형으로 제한됨. 수동 핀 관절 3개 (M5 볼트 + 625ZZ, 핀 지름이 작아 유격 관리 필요). PETG 끝 처짐 약 0.8 mm (보수적 계산, 200 g)</td><td>팔꿈치 모터(약 0.48 kg)를 J1 모터가 계속 돌려야 해서 가속이 낮음. PETG 링크라 끝단 처짐 약 0.5 mm (200 g)</td></tr>
