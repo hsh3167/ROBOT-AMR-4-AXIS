@@ -74,6 +74,8 @@ def run(name, posef, grid, extra):
         for a, b in pairs:
             i, j = sorted((int(a), int(b))); pi, pj = parts[i], parts[j]
             if (pi['body'] == pj['body']) != same_body: continue
+            if not same_body and tag.endswith('grip0') is False and {'피니언', '랙'} <= {pi['name'][:3].strip(), pj['name'][:3].strip()} | {pi['name'].split()[0], pj['name'].split()[0]}:
+                continue                                    # V5: 기어 맞물림 (시뮬레이션은 피니언을 돌리지 않음) -> 닫힘(grip0)에서만 검사
             key = (pi['name'], pj['name'], pi['body'], pj['body'])
             if key in found and found[key][2] >= 3: continue
             if key not in found and evals.get(key, 0) >= 8: continue     # 동심 끼워맞춤 등 반복 후보는 8회 검사 후 생략
@@ -84,7 +86,7 @@ def run(name, posef, grid, extra):
                 if v > f[0]: f[0], f[1] = v, tag
     # 1) 같은 바디 (기준 자세)
     x0, y0 = extra[0]
-    T = full_pose(posef(M, x0, y0, info['zc_min'] + 50, 0, 0), x0, y0, info['zc_min'] + 50, 0, 6)
+    T = full_pose(posef(M, x0, y0, info['zc_min'] + 50, 0, 0), x0, y0, info['zc_min'] + 50, 0, 0)
     check(T, f'home', True)
     print('-- 같은 바디 안 겹침 (부피 > %.0f mm3):' % TH)
     for (a, b, ba, bb), (v, tag, n) in sorted(found.items(), key=lambda kv: -kv[1][0]):
@@ -97,7 +99,7 @@ def run(name, posef, grid, extra):
             for yaw in (-90, 0, 90, 180):
                 base = posef(M, x, y, zc, yaw, 0)
                 if base is None: continue
-                for grip in (0, 20):
+                for grip in (0, 6, 12):         # V5: 집게 한쪽 이동 0..12 mm
                     check(full_pose(base, x, y, zc, yaw, grip), f'x{x} y{y} zc{zc} yaw{yaw} grip{grip}', False); n += 1
     print(f'-- 서로 다른 바디 겹침 ({n} 자세 검사):')
     act = []
