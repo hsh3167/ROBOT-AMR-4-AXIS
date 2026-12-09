@@ -25,6 +25,11 @@ PRINT = 'PETG 3D프린트'
 VENDOR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vendor')
 
 
+
+def _m5len(L):
+    """미스미 CB5 표준 길이 중 L 이상 최소 (Kobra V휠 볼트는 짧아 40 이상은 구매)"""
+    return next(x for x in (30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90, 100) if x >= L - 0.5)
+
 def params(A=None):
     A = A or S
     P = dict(C); P.update(col_x=0.0, col_y=A['col_y'], front_y=A['deck_front'], enc_t=A['enc_t'])
@@ -558,10 +563,10 @@ def fivebar4():
     b.add(f'원위 링크 L L2={L2:.0f} (PETG 3D프린트, 박스 {F["dist_w"]:.0f}x{dl1 - dl0:.0f}~{F["dist_tall"][0] - dl0:.0f} 벽 {F["dist_wall"]:.0f})',
           wrist_bolt_holes(dist_link(dl0, dl1, cyl(3.2, 40, L2, 0, dl0 - 5), F['dist_tall'][0]) + cyl(20, dl1 - dl0, L2, 0, dl0) - cyl(3.2, 40, L2, 0, dl0 - 5),
                            L2, dl1, dl1 - 4, dl0), MAKE, note='V5: 끝 보스 Ø32 -> Ø40, 손목 브래킷 M3x20 x4 (원위 R을 달기 전에 위에서)')
-    b.add(f'팔꿈치 핀 = Kobra M5 볼트 + 나일론 너트 (길이 {dl1 - z0 + 8:.0f}, V휠 볼트 재사용)', Pos(0, 0, dl1) * lib.m5_pin_bolt(dl1 - z0 + 8), KOBRA,
+    b.add(f'팔꿈치 M5 핀 볼트 CB5-{_m5len(dl1 - z0 + 8)} (구매) + Kobra 나일론 너트', Pos(0, 0, dl1) * lib.m5_pin_bolt(_m5len(dl1 - z0 + 8)), BUY,
           note='원위 링크 + 스페이서 + 625 안륜 2개를 한 번에 조여 고정 (안륜만 조임, 외륜은 근위 링크 압입)')
     b.add('팔꿈치 와셔 (3D프린트)', cyl(6, dl0 - z1, 0, 0, z1) - cyl(3.2, 20, 0, 0, z1 - 5), MAKE)
-    b.add(f'끝단 핀 = Kobra M5 볼트 (길이 {dr1 - dl0 + 1:.0f}, 원위L 끝 M5 인서트에 체결)', Pos(L2, 0, dr1 + 1) * lib.m5_pin_bolt(dr1 - dl0 + 1, nut=False), KOBRA,
+    b.add(f'끝단 M5 핀 볼트 CB5-{_m5len(dr1 - dl0 + 1)} (구매, 원위L 끝 M5 인서트에 체결)', Pos(L2, 0, dr1 + 1) * lib.m5_pin_bolt(_m5len(dr1 - dl0 + 1), nut=False), BUY,
           note='원위R 625 2개 관통, 원위L 끝 M5 열압입 인서트에 조임 (손목 브래킷과 간섭 없게 아래 너트 없음)')
     hub_top_t, dog_z = tip_wrist5(b, L2, dl0)
     bodies.append(b)
@@ -570,7 +575,7 @@ def fivebar4():
     b.add(f'원위 링크 R L2={L2:.0f} (PETG 3D프린트, 박스 {F["dist_w"]:.0f}x{dr1 - dr0:.0f}~{F["dist_tall"][1] - dr0:.0f} 벽 {F["dist_wall"]:.0f})', dist_link(dr0, dr1, endR, F['dist_tall'][1]), MAKE)
     for zb in (dr0, dr1 - 5):
         b.add('625ZZ 베어링 (끝단, Kobra 여분 V휠에서 분해)', Pos(L2, 0, zb) * lib.bearing_625(), KOBRA)
-    b.add(f'팔꿈치 핀 = Kobra M5 볼트 + 나일론 너트 (길이 {dr1 - z0 + 8:.0f}, V휠 볼트 재사용)', Pos(0, 0, dr1) * lib.m5_pin_bolt(dr1 - z0 + 8), KOBRA,
+    b.add(f'팔꿈치 M5 핀 볼트 CB5-{_m5len(dr1 - z0 + 8)} (구매) + Kobra 나일론 너트', Pos(0, 0, dr1) * lib.m5_pin_bolt(_m5len(dr1 - z0 + 8)), BUY,
           note='원위 링크 + 스페이서 + 625 안륜 2개를 한 번에 조여 고정')
     b.add('팔꿈치 스페이서 Ø12 (3D프린트)', cyl(6, dr0 - z1, 0, 0, z1) - cyl(3.2, 40, 0, 0, z1 - 5), MAKE)
     b.add('끝단 스페이서 (3D프린트)', cyl(6, dr0 - dl1, L2, 0, dl1) - cyl(3.2, 40, L2, 0, dl1 - 5), MAKE)

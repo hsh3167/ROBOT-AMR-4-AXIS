@@ -115,7 +115,7 @@ for col in ('C', 'E'):
 for a_ in ('A11', 'A12', 'A13', 'C12', 'C13', 'E12', 'E13'): ws0[a_].font = Font(name=F, bold=a_ in ('A13', 'C13', 'E13'))
 notes = ['메모',
  '- 6001 베어링을 BGHK 홀더에서 빼기 어려우면 6001ZZ 4개 구매 (약 1만 원). 직렬은 5만 원 안, 5절은 약 5.3만 원으로 조금 넘습니다.',
- '- 5절 팔꿈치·끝단 수동 관절 = Kobra 여분 V휠에서 뺀 625ZZ 6개 + Kobra M5 볼트·나일론 너트 (구매 없음, 회사재고 힌지핀 Ø6은 626 구매가 필요해 쓰지 않음). 직렬과 5절을 둘 다 만들면 공통 전장품을 한 번만 사면 됩니다.',
+ '- 5절 팔꿈치·끝단 수동 관절 = Kobra 여분 V휠에서 뺀 625ZZ 6개 + Kobra 나일론 너트 + 미스미 M5 볼트 CB5-40/60/80 (Kobra V휠 볼트는 짧음. 회사재고 힌지핀 Ø6은 626 구매가 필요해 쓰지 않음). 직렬과 5절을 둘 다 만들면 공통 전장품을 한 번만 사면 됩니다.',
  '- 나사·끝단 케이블·케이블타이는 Kobra 2대 분해품으로 0원 처리 (사용자 요청 2026-12-09). 끝단 케이블이 끊어지면 미스미 10심 로봇 케이블로 교체.',
  '- 구매품 형번은 미스미 (misumi-ec.com) 기준: CB = 육각 구멍붙이 볼트 강, HNT3 = 육각 너트, C-WSSA = 평와셔. "(확인)" 표시는 주문 전에 사양을 다시 볼 것. 열압입 인서트·강압 모듈·저항은 미스미에 맞는 값싼 품목이 없어 시판품.',
  '- 단가는 국내 소매 기준 추정입니다. 구매 전에 노란 칸을 실제 가격으로 바꾸면 합계와 판정이 자동으로 바뀝니다.',
@@ -123,6 +123,26 @@ notes = ['메모',
 for k, t in enumerate(notes):
     ws0.cell(15 + k, 1, t).font = Font(name=F, bold=(k == 0), size=10)
 for i, w in enumerate([18, 12, 14, 12, 14], 1): ws0.column_dimensions[get_column_letter(i)].width = w
+
+# --- Kobra 분해 목록 시트
+import kobra_disassembly_v5 as KD
+wk = wb.create_sheet('Kobra 분해 목록')
+wk['A1'] = 'Kobra 2 Max 2대에서 분해할 것 (부위 순서대로)'; wk['A1'].font = Font(name=F, bold=True, size=14)
+wk['A2'] = '보유 = 2대 합계 (메모에 추정 표시). 직렬·5절 칸 = 한 대 만들 때 필요한 수. 0이면 그 로봇에는 필요 없음.'; wk['A2'].font = Font(name=F, size=9, italic=True, color='595959')
+KH = ['No', 'Kobra 부위', '부품', '보유 (2대)', '직렬', '5절', '로봇에서 쓰는 곳', '분해 요령 / 주의']
+KW = [5, 26, 40, 10, 7, 7, 36, 52]
+for i, h in enumerate(KH, 1):
+    c = wk.cell(4, i, h); c.font = Font(name=F, bold=True, color='FFFFFF'); c.fill = HF; c.border = B
+    c.alignment = Alignment(horizontal='center', wrap_text=True); wk.column_dimensions[get_column_letter(i)].width = KW[i - 1]
+for n, k in enumerate(KD.KOBRA):
+    r = 5 + n
+    for i, v in enumerate([n + 1, KD.AREAS[k['area']], k['part'], k['have'], k['serial'], k['fivebar'], k['use'], k['note']], 1):
+        c = wk.cell(r, i, v); c.border = B; c.font = Font(name=F, size=10)
+        c.fill = PatternFill('solid', fgColor='DDEBF7' if k['area'] % 2 == 0 else 'FFFFFF'); c.alignment = Alignment(vertical='center', wrap_text=i in (2, 3, 7, 8))
+r = 6 + len(KD.KOBRA)
+wk.cell(r, 2, '분해 안 해도 되는 것').font = Font(name=F, bold=True); wk.cell(r, 3, KD.SKIP).font = Font(name=F, size=10)
+wk.merge_cells(start_row=r, start_column=3, end_row=r, end_column=8); wk.cell(r, 3).alignment = Alignment(wrap_text=True); wk.row_dimensions[r].height = 30
+wk.freeze_panes = 'C5'
 
 # (공개 저장소 버전: 회사 재고 보유 수량 시트는 뺐습니다)
 out = os.path.join(ROOT, 'bom', 'SCARA_V5_BOM.xlsx'); wb.save(out); print(out, len(rows))

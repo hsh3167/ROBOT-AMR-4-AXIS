@@ -19,6 +19,8 @@ PURCHASE = [
          spec='24V -> 6.8V 가변, 5A, 54x26 mm', robots='both'),
     dict(model='비상정지 버섯', code='시판 Ø22 버섯형 1b 10A (LA38 계열) / 미스미 EBB2201 (정격 확인)', maker='시판 또는 미스미', price=5000,
          spec='Ø22 장착, NC, 누르면 잠기고 돌려서 복귀. 24V 주전원을 직접 끊으므로 DC 24V 5 A 이상 정격', robots='both'),
+    dict(model='M5 핀 볼트', code='CB5-40 / CB5-60 / CB5-80 각 1', maker='미스미', price=500,
+         spec='5절 팔꿈치 2·끝단 1 관절 핀 (육각 구멍붙이 볼트 M5 강). Kobra V휠 볼트는 짧아서 이 길이는 없음', robots='fivebar'),
     # --- 모델에 없는 추가 구매
     dict(model=None, sub='1', item='열압입 인서트 M3 x60 + M5 x7', code='시판 황동 열압입 인서트 M3 (외경 4, 길이 5) + M5', maker='시판 (미스미는 압입식만: 일본 드라이브잇 HL형)', qty=1, price=5000,
          spec='프린트 부품 체결, 우레탄 스토퍼 M5. 너트 매립으로 바꾸면 0원', robots='both'),
