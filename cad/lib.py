@@ -142,6 +142,25 @@ def limit_switch():
     return b
 
 
+def limit_switch_k2():
+    """Kobra 2 Max 리밋 스위치 모듈 (사용자 사진 실측, XH 2.5 피치로 축척 9.6 px/mm, ±0.5 mm).
+    PCB 19.3 x 16.7 x 1.6 + 마이크로스위치 13.5 x 6.8 x 5.8 (PCB 한쪽 가장자리, PCB 면에 눕힘) + 레버 + XH 3p 옆 꽂이 (V G S).
+    구멍 Ø3.1 x2 (간격 6.8). 원점 = PCB 뒷면, 레버 끝이 +x 12 (관절 쪽), 레버는 +y 가장자리, 눌리는 방향 -y (PCB 면 안에서).
+    장착: PCB 뒷면을 받침면에 대고 M2.5 x2 (위에서, 받침에 탭 또는 인서트)"""
+    pcb = box(-7.5, 11.8, -24.7, -8.0, 0, 1.6)
+    for hy in LS_HOLES_Y:
+        pcb -= cyl(1.55, 4, LS_HOLE_X, hy, -1)
+    sw = box(-2.8, 10.7, -8.6, -1.8, 1.6, 7.4)
+    lev = extrude(Polygon((-1.5, -1.8), (11.6, 1.0), (12.0, 1.8), (-1.5, -1.2), align=None), 4.0)
+    lev = Pos(0, 0, 2.5) * lev
+    xh = box(6.0, 14.4, -23.1, -13.6, 1.6, 7.6) - box(8.0, 14.5, -22.3, -14.4, 2.4, 6.8)
+    return pcb + sw + lev + xh
+
+
+LS_HOLE_X = -0.2
+LS_HOLES_Y = (-15.3, -22.1)
+
+
 def filament_sensor():
     """Kobra 필라멘트 센서 (치수 가정 35x25x20). 원점 = 바닥 중심"""
     return box(-17.5, 17.5, -12.5, 12.5, 0, 20) - Pos(0, 0, 12) * Rot(90, 0, 0) * Cylinder(1.5, 40)
@@ -160,13 +179,17 @@ def buck_module():
     return b
 
 
+# V5 사진 실측 (사용자 사진 2026-12-09): eMMC 칩 11.5 x 13 mm, U.FL 3 mm, Wi-Fi 모듈로 축척 0.049 mm/px 확인
+# -> 캘리퍼 구멍 피치(118.27/117.73 x 75.15)로 보정: PCB 약 129.2 x 91.6 mm. 구멍 피치는 실측, 외형은 사진 비율.
+# 커넥터 배치는 아래 옛 사진 px 좌표를 그대로 쓰고 축척만 새 외형에 맞춤.
 # Trigorilla Spe A V1.0.0: 공개 3D 모델 없음. 1coderookie 'mainboard_K2Pro_labeled' 사진(1142x643 px)에서
 # 커넥터 핀 피치로 축척을 잡음 (XH 2.5 mm, PHB 2.0 mm -> 0.145 mm/px). PCB 약 136 x 96 mm (사진 추정, 실측 권장).
-MB_SCALE = 0.145
+MB_SCALE = 129.2 / 940.0                   # V5: 캘리퍼 구멍 피치로 축척 보정한 외형 129.2 mm (옛 0.145)
 MB_PX = (35.0, 975.0, 0.0, 662.0)          # PCB 가장자리 (사진 px): x0, x1, y0(위), y1(아래)
 MB_W = (MB_PX[1] - MB_PX[0]) * MB_SCALE
 MB_H = (MB_PX[3] - MB_PX[2]) * MB_SCALE
-MB_HOLES_PX = [(75, 40), (88, 545), (862, 535), (862, 62)]   # 마지막(오른쪽 위)은 가정
+MB_HOLES_MM = [(4.3, 3.1), (4.3, 78.25), (122.03, 78.25), (122.57, 3.1)]   # V5 캘리퍼 실측 (사용자 2026-12-09): 피치 위 118.27 / 아래 117.73, 세로 75.15. 가장자리 여유는 사진 ±0.5
+MB_HOLES_PX = [(MB_PX[0] + hx / MB_SCALE, MB_PX[2] + hy / MB_SCALE) for hx, hy in MB_HOLES_MM]
 
 
 def _mb(px, py):
@@ -243,16 +266,13 @@ def trigorilla_board():
 
 def kobra_psu():
     """Kobra 2 Max PSU 24V 500W (Anycubic 스토어: 213.9 x 113 x 50 mm, 약 1 kg). 원점 = 바닥 중심,
-    세워 놓은 상태: x 길이 213.9, y 두께 50, z 높이 113. 단자(AC L/N/PE, DC V-/V+)와 전압 선택 스위치 = +x 끝 (배치는 가정),
+    세워 놓은 상태: x 길이 213.9, y 두께 50, z 높이 113. 사용자 사진: 단자대 노출 없이 선(AC, DC)이 +x 끝에서 바로 나옴,
     냉각팬 60x60x15 = -y 큰 면 (가정)"""
     L, T, H = 213.9, 50.0, 113.0
     b = box(-L / 2, L / 2, -T / 2, T / 2, 0, H)
-    b -= box(L / 2 - 22, L / 2 + 1, -T / 2 + 4, T / 2 - 4, 8, H - 8)              # 단자 칸 (커버 판 안쪽)
-    tb = box(L / 2 - 20, L / 2 - 8, -T / 2 + 6, T / 2 - 6, 10, H - 10)               # 단자대 5극 (L N PE V- V+)
-    for k in range(5):
-        tb -= Pos(L / 2 - 7, 0, 18 + k * 18) * Rot(0, 90, 0) * Cylinder(2.2, 4)
-    b += tb
-    b += box(L / 2 - 4, L / 2 + 2, -6, 6, 92, 100)                                   # 전압 선택 스위치 (115/230)
+    # V5 사진 (Chengliang P500W24V 24V 21A): 나사 단자 노출 없음, 선이 +x 끝에서 바로 나옴 (출력 빨강/검정 + 링 단자)
+    for k, zz in enumerate((H - 12, H - 20, H - 28, H - 40, H - 48)):       # V+ V- / L N PE (AC 선 위치는 가정)
+        b += Pos(L / 2, -T / 2 + 10 + 7 * (k % 3), zz) * Rot(0, 90, 0) * Cylinder(1.8, 3.5, align=(Align.CENTER, Align.CENTER, Align.MIN))
     b -= Pos(-30, -T / 2 + 1, H / 2) * Rot(90, 0, 0) * Cylinder(29, 3)              # 60 mm 팬 자리
     b += Pos(-30, -T / 2 + 2, H / 2) * Rot(90, 0, 0) * (Cylinder(29, 1) - Cylinder(26, 2) + Cylinder(12, 1))
     for k in range(9):                                                                # 통풍 슬롯 (+y 면)
@@ -261,6 +281,22 @@ def kobra_psu():
         for sy in (-1, 1):
             b -= cyl(2.0, 8, sx * (L / 2 - 30), sy * 12.5, -1)
     return b
+
+
+def ac_inlet_k2():
+    """Kobra AC 인렛 모듈 (사용자 사진 실측, C14 소켓 24 mm 로 축척 6.6 px/mm, ±1 mm):
+    IEC C14 + 빨간 로커 스위치 + 퓨즈 일체, 플랜지 61 x 30 x 2.5 (양 귀 M3 구멍 피치 53.5), 몸체 45.5 x 27.5,
+    뒤 커버 박스 깊이 43 + 케이블 (Ø6, 약 120 mm, 링 단자 L/N/PE). 원점 = 패널 바깥면 중심, 플랜지 +y, 몸체 -y.
+    패널 컷아웃 46.5 x 28.5"""
+    fl = box(-30.5, 30.5, 0, 2.5, -15, 15)
+    for sx in (-1, 1):
+        fl -= Pos(sx * 26.75, 0, 0) * Rot(90, 0, 0) * Cylinder(1.75, 8)
+    m = fl + box(-22.75, 22.75, -43, 0, -13.75, 13.75)
+    m += box(-21.4, -6.7, 2.5, 4.5, -10.6, 10.6) + box(-19, -9, 4.5, 8, -8, 8)        # 로커 스위치 프레임 + 버튼
+    m -= box(5, 21, -12, 2.6, -12.3, 12.3) - box(7, 19, -12, -1, -9, 9)              # C14 소켓 (안쪽 3핀 블록 남김)
+    m += box(-5, 4, 2.5, 3.5, -11, 11)                                                # 퓨즈 서랍
+    m += Pos(-18, -43, 9) * Rot(90, 0, 0) * Cylinder(3, 20, align=(Align.CENTER, Align.CENTER, Align.MIN))  # 케이블 출구
+    return m
 
 
 def ac_inlet_box():
@@ -353,3 +389,28 @@ def t8_nut():
     """Kobra POM 안티백래시 너트 (플랜지 Ø22, 나사 피치 20 가정). 원점 = 플랜지 윗면, 몸체 -z"""
     n = cyl(11, 3.5, z=-3.5) + cyl(7, 15, z=-15) + cyl(6, 10, z=-25)
     return n - cyl(4, 40, z=-30)
+
+
+# Kobra 2 Max 헤드 어댑터 보드 "PrintHead_V1.0.1" (2026-12-09 사용자 사진에서 측정: 리본 헤더 핀 피치 2.54 기준, ±1 mm)
+AB_HOLES = [(16.9, 13.7), (35.7, 13.7)]          # M3 구멍 2개 (Ø3.3, 간격 약 18.8)
+
+
+def adapter_board_k2max():
+    """원점 = PCB 왼쪽 아래 모서리, 부품면이 +z (PCB z 0..1.6). x 0..53, y 0..30.7 (왼쪽 x<18.2 는 y 0..23).
+    리본 2x9 직각 박스 헤더는 PCB 뒷면 (z<0), 꽂는 쪽 +x, 래치 2개. 커넥터: HEATER, T0, FAN1, FAN0, LEVE (옆으로 꽂는 JST)"""
+    pcb = extrude(make_face(Polyline((0, 0), (53, 0), (53, 30.7), (18.2, 30.7), (18.2, 23), (0, 23), close=True)), 1.6)
+    pcb = holes(pcb, AB_HOLES, 3.3, 0, 1.6)
+    t = 1.6
+    c = box(3.5, 14.1, 14.8, 22.5, t, t + 7)                       # HEATER
+    c += box(-0.8, 8.8, 4.9, 13.5, t, t + 6)                       # T0
+    c += box(14.3, 23.6, 0.6, 9.6, t, t + 6)                       # FAN1
+    c += box(23.8, 32.6, 4.3, 12.7, t, t + 6)                      # FAN0
+    c += box(33.2, 43.9, 1.4, 9.8, t, t + 6)                       # LEVE
+    for k in range(9):                                             # 헤더 핀 (부품면에 납땜 끝)
+        for px in (46.5, 49.1):
+            c += cyl(0.5, 2, px, 1.6 + 2.54 * k, t)
+    hdr = box(45, 62.5, -9, 32.4, -9, 0)                           # 박스 헤더 몸체 (뒷면, PCB 밖으로 튀어나옴)
+    hdr -= box(50, 63, -6, 29.4, -7.5, -1.5)                       # 꽂는 구멍
+    for ly in ((-6.5, -3), (28.9, 32.4)):
+        hdr += box(62.5, 76, ly[0], ly[1], -8, -2)                 # 래치
+    return pcb, c + hdr
