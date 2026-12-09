@@ -19,13 +19,13 @@ PURCHASE = [
          spec='깊은 홈 볼베어링 Ø6 x Ø19 x 6, 양쪽 철판 실드 (이코노미 C-B626ZZ도 가능)', robots='fivebar'),
     dict(model='강압 모듈', code='시판 XL4015 5A 모듈', maker='시판 (미스미는 TDK i3A 등 고가품만)', price=8000,
          spec='24V -> 6.8V 가변, 5A, 54x26 mm', robots='both'),
-    dict(model='안전 릴레이', code='G2R-1-E DC24 + P2RF-05-E (확인)', maker='미스미 (Omron 품번)', price=6000,
-         spec='코일 24V, 접점 16 A. 비상정지 (회사재고 A165E-S-03U) 접점이 작아 이 릴레이로 24V 주전원을 끊음', robots='both'),
+    dict(model='비상정지 버섯', code='시판 Ø22 버섯형 1b 10A (LA38 계열) / 미스미 EBB2201 (정격 확인)', maker='시판 또는 미스미', price=5000,
+         spec='Ø22 장착, NC, 누르면 잠기고 돌려서 복귀. 24V 주전원을 직접 끊으므로 DC 24V 5 A 이상 정격', robots='both'),
     # --- 모델에 없는 추가 구매
     dict(model=None, sub='1', item='열압입 인서트 M3 x60 + M5 x6', code='시판 황동 열압입 인서트 M3 (외경 4, 길이 5) + M5', maker='시판 (미스미는 압입식만: 일본 드라이브잇 HL형)', qty=1, price=5000,
          spec='프린트 부품 체결, 우레탄 스토퍼 M5. 너트 매립으로 바꾸면 0원', robots='both'),
-    dict(model=None, sub='5', item='풀업 저항 1 kΩ + 다이오드 1N4007 + 수축튜브', code='시판', maker='시판', qty=1, price=600,
-         spec='서보 신호 풀업, 릴레이 코일 역기전력', robots='both'),
+    dict(model=None, sub='5', item='풀업 저항 1 kΩ + 수축튜브', code='시판', maker='시판', qty=1, price=500,
+         spec='서보 신호', robots='both'),
     dict(model=None, sub='3', item='E형 멈춤링 Ø6 축용 (호칭 5)', code='E형 멈춤링 호칭 5 (확인)', maker='미스미', qty=2, price=250,
          spec='힌지핀 아래 멈춤, 팔꿈치 2', robots='fivebar'),
 ]

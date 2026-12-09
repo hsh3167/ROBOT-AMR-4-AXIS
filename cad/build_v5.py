@@ -154,7 +154,7 @@ def enclosure4(b, P):
     shell -= Pos(112, y0 + t / 2, 30) * Rot(90, 0, 0) * Cylinder(7.8, t + 2)      # 뒷벽: PSU 24V 입력선 구멍 (보드 마운트판 오른쪽 밖)
     b.add('전장 인클로저 본체 = 구조 프레임 (PETG 3D프린트, 벽 8 mm)', shell, MAKE, note='앞벽이 컬럼 발을 받침. 2~3분할 인쇄 후 볼트 결합')
     ex, ey = -60, y1 - 30
-    lid = rbox(x0, x1, y0, y1, h, h + 3, 6) - cyl(8.15, 10, ex, ey, h - 2)          # V5b: 회사재고 A165E Ø16.2 구멍
+    lid = rbox(x0, x1, y0, y1, h, h + 3, 6) - cyl(11.2, 10, ex, ey, h - 2)
     lid = holes(lid, lid_pts, 3.4, h, h + 3)
     for i in range(6):
         lid -= box(14 + i * 18, 20 + i * 18, y0 + 20, y1 - 20, h - 1, h + 4)
@@ -162,20 +162,15 @@ def enclosure4(b, P):
     for gx, gy in glands:
         lid -= cyl(7.8, 10, gx, gy, h - 2)
     rib = rbox(x0 + t + 0.3, x1 - t - 0.3, y0 + t + 0.3, y1 - t - 0.3, h - 6, h, 3) - rbox(x0 + t + 4.3, x1 - t - 4.3, y0 + t + 4.3, y1 - t - 4.3, h - 7, h + 1, 2)
-    rib += cyl(17, 8, ex, ey, h - 8) - cyl(13, 8.01, ex, ey, h - 8.005)                # 보스 안쪽 Ø26 = 너트 공구 자리, 패널은 뚜껑 3t (A165E 허용 3.2)
-    rib += box(ex - 2, ex + 2, y0 + t + 2, y1 - t - 2, h - 6, h) - cyl(13, 9.01, ex, ey, h - 9)
+    rib += cyl(17, 8, ex, ey, h - 8) - cyl(11.2, 10, ex, ey, h - 9)
+    rib += box(ex - 2, ex + 2, y0 + t + 2, y1 - t - 2, h - 6, h) - cyl(11.2, 10, ex, ey, h - 9)
     for gx, gy in glands:
         rib -= cyl(9.0, 10, gx, gy, h - 9)
     lid += rib
     b.add('인클로저 뚜껑 (3D프린트 PETG 3t + 안쪽 테두리 리브 4x6, 버섯 스위치 보스)', lid, MAKE,
           note='V5: 버섯 스위치를 손바닥으로 칠 때 뚜껑이 휘지 않게 안쪽 리브. 리브가 벽 안쪽에 끼워져 뚜껑 위치도 잡힘')
-    b.add('비상정지 Omron A165E-S-03U (회사재고, Ø16 장착, 3NC, 돌려서 복귀)', Pos(ex, ey, h + 3) * lib.estop_a165e(), STOCK,
-          note='접점 정격이 작아 24V 주전원을 직접 끊지 않음: NC 접점 2개를 직렬로 릴레이 코일에. 달려 있던 하네스는 잘라 씀')
-    rx, rz = 100.0, 55.0
-    b.add('안전 릴레이 Omron G2R-1-E DC24 + 소켓 P2RF-05-E (구매, 24V 주전원 차단)',
-          Pos(rx, y0 + t + 3, rz) * Rot(-90, 0, 0) * lib.relay_g2r(), BUY,
-          note='비상정지 NC 직렬 -> 코일 24V. NO 접점 (16 A) 이 PSU 24V -> 보드 POWER 를 끊음. 코일에 1N4007 역방향 병렬')
-    b.add('릴레이 받침판 (PETG 3D프린트, 뒷벽에 M3 x2)', box(rx - 11, rx + 11, y0 + t, y0 + t + 3, rz - 19, rz + 19), MAKE)
+    b.add('비상정지 버섯 스위치 Ø22 1b(NC), 접점 10 A급 (구매, 24V 직접 차단)', Pos(ex, ey, h + 3) * lib.estop(), BUY,
+          note='PSU 24V -> 비상정지 NC -> 보드 POWER. 접점 정격이 DC 24V 5 A 이상인지 확인 (회사재고 Omron A165E 는 미소 부하용이라 주전원 직접 차단 불가)')
     pcb, comp, mb_holes, mb_con = lib.trigorilla_board()
     bw, bh = lib.MB_W, lib.MB_H
     mp = box(-bw / 2 - 10, bw / 2 + 10, y0 + t, y0 + t + 3, 75 - bh / 2 - 8, 75 + bh / 2 + 8)
