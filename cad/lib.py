@@ -85,22 +85,27 @@ def nema17_kobra():
 
 
 # ---------------------------------------------------------------- 서보 그리퍼
-SERVO = dict(L=40.5, W=20.0, H=38.0, ear_L=54.5, ear_t=2.5, ear_z=28.0, out_x=10.0)
+SERVO = dict(L=40.0, W=20.0, H=40.0, ear_L=56.0, ear_t=2.7, ear_z=9.6, out_x=10.0, ear_hx=4.5, ear_slot=5.0, spline=4.5)
+# 실측 STEP (사용자 PC, SPT5435LV 35kg 25T, 2026-12-09): 몸체 40x20, 높이 40 (최대 40.5), 귀 56 x 2.7t,
+# 귀는 출력면 쪽 (출력면에서 9.6..12.3), 귀 구멍 Ø5 U슬롯 피치 49 (몸체 끝에서 4.5) x y±5, 스플라인 Ø6 25T 케이스 위 4.5.
+# (V5.1 까지는 표준 크기 가정: 40.5x20x38, 귀 54.5, 귀가 출력 반대쪽 28 에 있다고 잘못 모델링)
 
 
 def servo_35kg():
-    """35 kg·cm 디지털 서보 (회사재고, 표준 사이즈 가정: 40.5x20x38, 귀 54.5).
-    원점 = 출력축 중심, 출력축 방향 -z (아래), 몸체는 +z 쪽. 몸체 x 범위는 출력축 기준 -10..30.5"""
+    """35 kg·cm 디지털 서보 (회사재고, 실측 STEP 치수). 원점 = 출력축 중심의 케이스 윗면(출력면),
+    출력축 방향 -z (아래), 몸체는 +z 쪽. 몸체 x 범위는 출력축 기준 -10..30"""
     s = SERVO
     x0 = -s['out_x']
     body = box(x0, x0 + s['L'], -s['W'] / 2, s['W'] / 2, 0, s['H'])
-    ear = box(x0 - (s['ear_L'] - s['L']) / 2, x0 + s['L'] + (s['ear_L'] - s['L']) / 2, -s['W'] / 2, s['W'] / 2,
-              s['ear_z'], s['ear_z'] + s['ear_t'])
-    for ex in (x0 - 3.5, x0 + s['L'] + 3.5):
-        for ey in (-5, 5):
-            ear -= cyl(1.1, 5, ex, ey, s['ear_z'] - 1)
+    e = (s['ear_L'] - s['L']) / 2
+    ear = box(x0 - e, x0 + s['L'] + e, -s['W'] / 2, s['W'] / 2, s['ear_z'], s['ear_z'] + s['ear_t'])
+    for ex, sg in ((x0 - s['ear_hx'], -1), (x0 + s['L'] + s['ear_hx'], 1)):
+        for ey in (-5, 5):                                                   # U슬롯 (끝으로 열림)
+            ear -= cyl(s['ear_slot'] / 2, 5, ex, ey, s['ear_z'] - 1)
+            ear -= box(min(ex, ex + sg * 9), max(ex, ex + sg * 9), ey - s['ear_slot'] / 2, ey + s['ear_slot'] / 2, s['ear_z'] - 1, s['ear_z'] + 4)
     body += ear
-    body += cyl(6, 2, 0, 0, -2) + cyl(2.9, 4, 0, 0, -6)                # 출력 스플라인
+    sp = s['spline']
+    body = body + cyl(6, 1.5, 0, 0, -1.5) + cyl(2.95, sp - 1.5, 0, 0, -sp) - cyl(1.25, 12, 0, 0, -sp - 0.5)   # 보스 + 스플라인 Ø6 (가운데 M3 암나사)
     return body
 
 
@@ -173,9 +178,14 @@ def adapter_board():
     return b
 
 
+BUCK_HOLES = [(-23.5, 10.0), (23.5, -10.5), (-23.5, -10.0), (23.5, 10.5)]   # XL4015 모듈 구멍 Ø3 (가정, 실물 확인)
+
+
 def buck_module():
     """24V -> 6.8V 강압 모듈 (XL4015 5A급 가정 54x26x14). 원점 = 바닥 중심"""
-    b = box(-27, 27, -13, 13, 0, 1.6) + cyl(5, 10, -14, 0, 1.6) + box(2, 14, -6, 6, 1.6, 8) + box(18, 26, -8, 8, 1.6, 12)
+    b = box(-27, 27, -13, 13, 0, 1.6) + cyl(5, 10, -14, 0, 1.6) + box(2, 14, -6, 6, 1.6, 8) + box(18, 26, -7, 7, 1.6, 12)
+    for hx, hy in BUCK_HOLES:
+        b -= cyl(1.6, 4, hx, hy, -1)
     return b
 
 
@@ -280,6 +290,8 @@ def kobra_psu():
     for sx in (-1, 1):                                                                # 장착 M4 x4 (아랫면, 가정)
         for sy in (-1, 1):
             b -= cyl(2.0, 8, sx * (L / 2 - 30), sy * 12.5, -1)
+    for sx in (-1, 1):                                                                # V5.2: 옆(-y 면) M4 x2 (받침 브래킷용, 가정)
+        b -= Pos(sx * (L / 2 - 40), -T / 2 - 1, 45) * Rot(-90, 0, 0) * Cylinder(1.65, 8, align=(Align.CENTER, Align.CENTER, Align.MIN))
     return b
 
 
@@ -418,6 +430,8 @@ def mold_spring():
 def t8_nut():
     """Kobra POM 안티백래시 너트 (플랜지 Ø22, 나사 피치 20 가정). 원점 = 플랜지 윗면, 몸체 -z"""
     n = cyl(11, 3.5, z=-3.5) + cyl(7, 15, z=-15) + cyl(6, 10, z=-25)
+    for sx in (-1, 1):
+        n -= cyl(1.25, 5, sx * 8.0, 0, -4.5)          # V5.2: 플랜지 M3 구멍 2개 (피치 16 가정, POM 셀프탭)
     return n - cyl(4, 40, z=-30)
 
 
