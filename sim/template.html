@@ -175,7 +175,7 @@ const tipMass = pay => MASS.motor + MASS.wristBracket + MASS.servo + MASS.gripMe
 // ---------- 5절 링크 ----------
 const RF = buildRobot('fivebar');
 { const A = RF.M.arm, d=A.d, L1=A.L1, L2=A.L2;
-  RF.title = '5절 링크 SCARA V5 보강판'; RF.sub = `d=${d}, L1=${L1}, L2=${L2} mm · 구조 전부 PETG 3D프린트 · 두 관절 = 숄더볼트 Ø12 + 6001 2개, 모터 2개는 공용 브리지에 거꾸로 · 팔꿈치·끝단 힌지핀 Ø6 + 626 · 랙앤피니언 그리퍼 (집게 한쪽 0~12 mm) · 구매 27,600원 · 책상 위 단독형`;
+  RF.title = '5절 링크 SCARA V5 보강판'; RF.sub = `d=${d}, L1=${L1}, L2=${L2} mm · 구조 전부 PETG 3D프린트 · 두 관절 = 숄더볼트 Ø12 + 6001 2개, 모터 2개는 공용 브리지에 거꾸로 · 팔꿈치·끝단 Kobra M5 볼트 + 625ZZ (V휠 분해) · 랙앤피니언 그리퍼 (집게 한쪽 0~12 mm) · 구매 19,900원 · 책상 위 단독형`;
   RF.home = { x:0, y:170 }; RF.pick = { x:-90, y:250 }; RF.place = { x:100, y:170 };   // 둘 다 로봇 앞 책상 위
   RF.solve = (x,y) => {
     const o={};
@@ -332,11 +332,11 @@ function showCompare(){
     <tr><td>작업영역 최악 자세의 최대 가속<br><span class="note">페이로드 200 g, 모터 0.2 Nm 가정, 마진 2배</span></td><td><b>${sf.amin.toFixed(2)} m/s²</b></td><td><b>${ss.amin.toFixed(2)} m/s²</b></td></tr>
     <tr><td>Z 캐리지 범위 (스트로크 100)</td><td>${F.info.zc_min} ~ ${F.info.zc_max} mm</td><td>${Sm.info.zc_min} ~ ${Sm.info.zc_max} mm</td></tr>
     <tr><td>컬럼 높이 / 베이스판</td><td>${F.info.col_h} mm / ${F.common.base_x[1]-F.common.base_x[0]} × ${F.common.base_y[1]-F.common.base_y[0]} mm</td><td>${Sm.info.col_h} mm / ${Sm.common.base_x[1]-Sm.common.base_x[0]} × ${Sm.common.base_y[1]-Sm.common.base_y[0]} mm</td></tr>
-    <tr><td>구동 관절 베어링</td><td>6001 × 4 (BGHK 홀더에서 분해) · 축 = 회사재고 숄더볼트 Ø12 · 팔꿈치·끝단 = 힌지핀 Ø6 + 626 × 6 (구매)</td><td>6001 × 4 (BGHK 홀더에서 분해) · 축 = 회사재고 숄더볼트 Ø12, 프린트 허브에 압입</td></tr>
-    <tr><td>구매 비용 (예산 5만 원)</td><td><b>27,600원</b> (V5, 미스미 형번 반영, 3D프린트 0원)</td><td><b>19,900원</b> (V5, 미스미 형번 반영, 3D프린트 0원)</td></tr>
+    <tr><td>구동 관절 베어링</td><td>6001 × 4 (BGHK 홀더에서 분해) · 축 = 회사재고 숄더볼트 Ø12 · 팔꿈치·끝단 = Kobra M5 볼트 + 625ZZ × 6 (Kobra V휠에서 분해, 구매 없음)</td><td>6001 × 4 (BGHK 홀더에서 분해) · 축 = 회사재고 숄더볼트 Ø12, 프린트 허브에 압입</td></tr>
+    <tr><td>구매 비용 (예산 5만 원)</td><td><b>19,900원</b> (V5, 미스미 형번 반영, 3D프린트 0원)</td><td><b>19,900원</b> (V5, 미스미 형번 반영, 3D프린트 0원)</td></tr>
     <tr><td>모델 부품 수 (재고 / Kobra / 구매 / 제작)</td><td>${cnt(F,'회사재고')} / ${cnt(F,'Kobra')} / ${cnt(F,'구매')} / ${cnt(F,'제작')}</td><td>${cnt(Sm,'회사재고')} / ${cnt(Sm,'Kobra')} / ${cnt(Sm,'구매')} / ${cnt(Sm,'제작')}</td></tr>
     <tr><td>장점</td><td>움직이는 쪽에 XY 모터가 없어 가속 여유가 큼. 두 팔이 끝점을 함께 잡음</td><td>작업영역이 넓고 부품이 적음. 오른쪽 옆에 내려놓기 가능. 예산 5만 원 안</td></tr>
-    <tr><td>단점</td><td>작업영역이 로봇 앞쪽 직사각형으로 제한됨. 수동 핀 관절 3개, 626 구매. PETG 끝 처짐 약 0.8 mm (보수적 계산, 200 g)</td><td>팔꿈치 모터(약 0.48 kg)를 J1 모터가 계속 돌려야 해서 가속이 낮음. PETG 링크라 끝단 처짐 약 0.5 mm (200 g)</td></tr>
+    <tr><td>단점</td><td>작업영역이 로봇 앞쪽 직사각형으로 제한됨. 수동 핀 관절 3개 (M5 볼트 + 625ZZ, 핀 지름이 작아 유격 관리 필요). PETG 끝 처짐 약 0.8 mm (보수적 계산, 200 g)</td><td>팔꿈치 모터(약 0.48 kg)를 J1 모터가 계속 돌려야 해서 가속이 낮음. PETG 링크라 끝단 처짐 약 0.5 mm (200 g)</td></tr>
     </table>
     <div style="display:flex;gap:32px;max-width:960px;margin-top:18px"><div style="flex:1"><h2>① 5절 링크 부품 목록</h2>${bomHTML(F)}</div><div style="flex:1"><h2>② 직렬 부품 목록</h2>${bomHTML(Sm)}</div></div>
     <p class="note">계산은 이 페이지의 준정적 모델과 가정 질량 기준입니다. 모터 토크를 실측하면 다시 봐야 합니다.</p>`;

@@ -15,19 +15,15 @@ PURCHASE = [
          spec='육각 구멍붙이 볼트 M3x30 강 흑색, 4개 (그리퍼 하우징)', robots='both'),
     dict(model='클램프 볼트 M3x20', code='CB3-20 + HNT3-ST3W-M3', maker='미스미', price=200,
          spec='M3x20 볼트 1 + M3 너트 1 (그리퍼 허브 클램프)', robots='both'),
-    dict(model='626ZZ', code='B626ZZ', maker='미스미', price=1200,
-         spec='깊은 홈 볼베어링 Ø6 x Ø19 x 6, 양쪽 철판 실드 (이코노미 C-B626ZZ도 가능)', robots='fivebar'),
     dict(model='강압 모듈', code='시판 XL4015 5A 모듈', maker='시판 (미스미는 TDK i3A 등 고가품만)', price=8000,
          spec='24V -> 6.8V 가변, 5A, 54x26 mm', robots='both'),
     dict(model='비상정지 버섯', code='시판 Ø22 버섯형 1b 10A (LA38 계열) / 미스미 EBB2201 (정격 확인)', maker='시판 또는 미스미', price=5000,
          spec='Ø22 장착, NC, 누르면 잠기고 돌려서 복귀. 24V 주전원을 직접 끊으므로 DC 24V 5 A 이상 정격', robots='both'),
     # --- 모델에 없는 추가 구매
-    dict(model=None, sub='1', item='열압입 인서트 M3 x60 + M5 x6', code='시판 황동 열압입 인서트 M3 (외경 4, 길이 5) + M5', maker='시판 (미스미는 압입식만: 일본 드라이브잇 HL형)', qty=1, price=5000,
+    dict(model=None, sub='1', item='열압입 인서트 M3 x60 + M5 x7', code='시판 황동 열압입 인서트 M3 (외경 4, 길이 5) + M5', maker='시판 (미스미는 압입식만: 일본 드라이브잇 HL형)', qty=1, price=5000,
          spec='프린트 부품 체결, 우레탄 스토퍼 M5. 너트 매립으로 바꾸면 0원', robots='both'),
     dict(model=None, sub='5', item='풀업 저항 1 kΩ + 수축튜브', code='시판', maker='시판', qty=1, price=500,
          spec='서보 신호', robots='both'),
-    dict(model=None, sub='3', item='E형 멈춤링 Ø6 축용 (호칭 5)', code='E형 멈춤링 호칭 5 (확인)', maker='미스미', qty=2, price=250,
-         spec='힌지핀 아래 멈춤, 팔꿈치 2', robots='fivebar'),
 ]
 
 

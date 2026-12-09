@@ -370,6 +370,18 @@ def hinge_pin(L, ring=True):
     return p + cyl(4, 0.8, z=-L + 2) if ring else p
 
 
+def bearing_625():
+    """625ZZ (Ø5 x Ø16 x 5, Kobra 여분 V휠에서 분해). 원점 = 바닥 중심"""
+    return cyl(8, 5) - cyl(2.5, 7, z=-1)
+
+
+def m5_pin_bolt(L, nut=True):
+    """Kobra M5 볼트 (V휠 볼트, 낮은 머리 Ø9.5 x 2.75)를 관절 핀으로. 원점 = 머리 아랫면, 축 -z, 길이 L.
+    nut=True 면 아래 끝에서 1.5 mm 위에 나일론 너트 M5 (두께 5)"""
+    p = cyl(4.75, 2.75) + cyl(2.5, L, z=-L)
+    return p + cyl(4.6, 5, z=-L + 1.5) if nut else p
+
+
 def bearing_626():
     """626ZZ (Ø6 x Ø19 x 6, 구매). 원점 = 바닥 중심"""
     return cyl(9.5, 6) - cyl(3, 8, z=-1)
