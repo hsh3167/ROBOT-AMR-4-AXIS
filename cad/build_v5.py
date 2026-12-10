@@ -370,13 +370,15 @@ def z_carriage(c, A):
 J2_STOPS = ((38.0, 180 - 10.4), (31.0, 180 + 6.7))   # V5.4 J2 하드스톱 우레탄 스토퍼 (반경, 각): 각각 J2 약 +153 / -153 에서 도그가 닿음. 음(-)쪽은 원점 스위치를 피해 안쪽 반경 31
 T8_PITCH = 16.0      # T8 너트 플랜지 Ø22 의 M3 구멍 피치 (가정, 실측). V5 까지 20 이었는데 플랜지 밖으로 나가 16 으로
 
-ZSW_ZO, ZSW_YO, ZSW_XO = 90.5, 16.8, 4.5    # Z 원점 스위치 모듈 원점 (zc_max 기준 z, 기둥 앞면 cy 기준 y, x)
-ZDOG_TOP = 79.0                             # 도그 기둥 윗면 (캐리지 좌표). 휠 판 윗면 = 70
+ZSW_ZO, ZSW_YO, ZSW_XO = 83.6, 16.2, -4.5   # Z 원점 스위치 모듈 원점 (zc_max 기준 z, 기둥 앞면 cy 기준 y, x). V5.5: 레버 끝이 위로 (사용자 지적)
+ZSW_ROT = Rot(0, 90, 0) * Rot(0, 0, 180)    # 모듈 x(레버 끝 방향)->+z, y->-y, z(부품면)->+x
+ZDOG_TOP = 86.6                             # 도그 기둥 윗면 (캐리지 좌표). 휠 판 윗면 = 70. V5.5: 79 -> 86.6 (스위치를 뒤집고 높이는 그대로)
 
 
 def z_dog(cy):
-    """Z 원점 도그 기둥: x -4..4, 레버 쪽 면(+y)이 레버 끝보다 2 mm 바깥 -> 올라가며 모따기 3 mm가 레버를 +y로 2 mm 밀어 누름"""
-    yf = cy + ZSW_YO + 0.2
+    """Z 원점 도그 기둥: x -4..4, 레버 쪽 면(+y) = 스위치 몸체 면에서 1 mm 앞 (V5.5: 레버 끝이 위).
+    올라가며 모따기 3 mm가 기울어진 레버 면을 타고 +y(몸체 쪽)로 밈: 위 스토퍼(+4.25)에서 레버 끝 약 2 mm 눌림"""
+    yf = cy + ZSW_YO + 0.8
     d = box(-4, 4, cy + 11.5, yf, 70, ZDOG_TOP)
     return d - Pos(0, yf, ZDOG_TOP) * Rot(45, 0, 0) * box(-5, 5, -2.13, 2.13, -2.13, 2.13)
 
@@ -422,16 +424,18 @@ def base4(P, A, zc_min, zc_max):
             prof -= cyl(2.1, H, gx, yc, 9)                                                # 셀 가운데 구멍 Ø4.2 (M5 탭)
     base.add(f'Z 기둥: Kobra Z축 세로 기둥 알루 V슬롯 프로파일 ({pn} 추정, {H - 10:.0f} mm로 절단, 재사용)', prof, KOBRA,
              note='단면은 공개 자료 없음. 2040/4040 모두 휠이 타는 두 면 간격 40이라 캐리지 동일, 4040이면 params zprof_d=40')
-    # Z 원점 = Kobra 리밋 스위치 모듈 (남는 4번째, 사용자 2026-12-09). PCB 세로(YZ면), 레버가 아래로, 레버 끝을
-    # 캐리지 도그 기둥의 모따기가 옆(+y)으로 밀어 누름 -> 캠 방식이라 스토퍼까지 더 올라가도 레버가 안 눌려 부서짐.
+    # Z 원점 = Kobra 리밋 스위치 모듈 (남는 4번째, 사용자 2026-12-09). PCB 세로(YZ면).
+    # V5.5 (사용자 2026-12-10 "리밋센서가 반대로 된 것 아닌가, 센서 발에 걸릴 것 같다"): V5.2~V5.5 는 레버 끝이 아래(다가오는 도그 쪽)를
+    # 향해 도그가 레버 끝을 정면으로 밀어 올림 -> 끝이 걸리거나 레버가 휠 수 있음. 모듈을 뒤집어 경첩이 아래, 레버 끝이 위.
+    # 올라오는 도그의 모따기가 기울어진 레버 면을 타고 몸체 쪽(+y)으로 밀고, 더 올라가도 레버를 끝 방향으로 끌 뿐이라 걸리지 않음.
     zo, yo, xo = zc_max + ZSW_ZO, cy + ZSW_YO, ZSW_XO
-    zsw = Pos(xo, yo, zo) * Rot(0, 180, 0) * Rot(0, 90, 0) * Rot(0, 0, 180) * lib.limit_switch_k2()   # 모듈 x->-z, y->-y, z->-x
+    zsw = Pos(xo, yo, zo) * ZSW_ROT * lib.limit_switch_k2()
     cap = sbox(-36, 36, cy - 10 - dd, cy + 46, H, H + 14, 5, 2)
     cap = holes(cap, [(sx * 30, cy + 16) for sx in (-1, 1)], 4.2, H, H + 14)   # 스토퍼 M5 탭
-    cap -= box(xo - 8.6, xo + 0.5, yo + 1.0, yo + 26, H - 1, zo + 8.5)          # 모듈 윗부분 들어가는 홈
-    tab = box(xo, xo + 4, yo + 12, yo + 26, zo - 5, H + 0.01)                    # 모듈 받침 탭 (캡과 일체)
+    cap -= box(xo - 0.5, xo + 8.6, yo - 5.5, yo + 26, H - 1, zo + 15.5)         # 모듈 윗부분(레버 끝·XH 커넥터) + 도그 기둥 끝이 들어가는 홈
+    tab = box(xo - 4, xo, yo + 12, yo + 26, zo - 5, H + 0.01)                    # 모듈 받침 탭 (캡과 일체, PCB 뒷면 쪽 -x)
     cap += tab
-    cap -= switch_fix(base, Pos(xo, yo, zo) * Rot(0, 180, 0) * Rot(0, 90, 0) * Rot(0, 0, 180), False, 'Z 원점 스위치 -> 윗캡 탭', depth=4.0, access=40.0)
+    cap -= switch_fix(base, Pos(xo, yo, zo) * ZSW_ROT, False, 'Z 원점 스위치 -> 윗캡 탭', depth=4.0, access=40.0)
     cap = holes(cap, [(gx, cy) for gx in (-10, 10)], 5.5, H, H + 14)
     for gx in (-10, 10):
         put(base, 5, 20, (gx, cy, H + 14), (0, 0, -1), '컬럼 윗캡 -> 프로파일 끝 가운데 구멍 (탭)', kind='thread')
@@ -441,7 +445,7 @@ def base4(P, A, zc_min, zc_max):
     for bx in (-32.0, -12.0):                                 # 아래 스토퍼 (Z 모터를 피해 왼쪽)
         zb_ = zc_min - 20 - 4 - 17
         base.add('우레탄 스토퍼 C-USLH10 (Z 하단, 회사재고)', Pos(bx, cy + 17, zb_) * lib.stopper_c_uslh10(), STOCK)
-    base.add('Z 원점 스위치 (Kobra 리밋 스위치 모듈 #4, 윗캡 탭에 세로로 M2.5 x2 셀프탭, 레버 아래)', zsw, KOBRA,
+    base.add('Z 원점 스위치 (Kobra 리밋 스위치 모듈 #4, 윗캡 탭에 세로로 M2.5 x2 셀프탭, 레버 끝이 위)', zsw, KOBRA,
              note='캐리지 도그 기둥의 모따기가 레버 끝을 옆으로 밀어 누름 (캠). 일반 리밋 포트 Z-MAX 쪽 사용')
     mf = C['zmotor_face']
     # V5.4 (사용자 사진 지적: 금속판 시절 모양 그대로): 윗판·다리·발판을 한 단면(XZ)으로 그려 밀어냄 -> 이음부 R5, 바깥 모서리 R4,

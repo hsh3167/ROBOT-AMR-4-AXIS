@@ -14,7 +14,14 @@ def meshes(name, body, key):
     for p in M['bodies'][body]:
         if key in p['name']:
             m = trimesh.load(os.path.join(ROOT, 'out', name, 'stl', p['file']))
-            out.append((p['name'], m if m.is_watertight else m.convex_hull))
+            if m.is_watertight:
+                out.append((p['name'], m))
+            else:                                                     # V5.5: 전체 볼록 껍질 대신 조각별 (레버와 몸체 사이 빈 곳을 채우지 않게)
+                for c in m.split(only_watertight=False):
+                    try:
+                        out.append((p['name'], c if c.is_watertight else c.convex_hull))
+                    except Exception:
+                        pass                                          # 납작한 조각 (부피 없음)
     return M, out
 
 def vol(a, Ta, b, Tb):
