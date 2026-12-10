@@ -16,8 +16,8 @@ KOBRA = [
     dict(area=0, part='보드 냉각팬 80x80 24V', have=2, serial=1, fivebar=1, use='인클로저 보드 냉각', note=''),
     dict(area=0, part='AC 인렛 + 스위치 + 퓨즈 모듈 (링 단자 선 포함)', have=2, serial=1, fivebar=1, use='뒤판 전원 입력',
          note='L/N/PE 링 단자 선째로 떼기. PE 선은 바닥판 접지에 다시 씀'),
-    dict(area=0, part='바닥 발 (본체 바닥 모서리 4개, 원래 나사 포함)', have=8, serial=4, fivebar=4, use='바닥판(베드 알루판) 모서리 미끄럼 방지 발',
-         note='V5.4: TPU 프린터가 없어 TPU 발 대신. 모델은 Ø30 x 12, M4 가정 -> 실물 치수 확인. 고무가 굳었으면 바닥에 고무판 조각 덧댐'),
+    dict(area=0, part='바닥 발 (본체 바닥 모서리 4개, M4 스터드 일체)', have=8, serial=4, fivebar=4, use='바닥판(베드 알루판) 모서리 미끄럼 방지 발',
+         note='사용자 실측 (2026-12-10): 높이 19.6, Ø19.4 -> Ø17 테이퍼, M4 스터드. 바닥판 모서리 Ø4.5 에 넣고 위에서 M4 너트 (쉬멕스 포장분)'),
     dict(area=0, part='AC 전원 코드', have=2, serial=1, fivebar=1, use='AC 인렛', note=''),
     # --- 2 Z축
     dict(area=1, part='Z 모터 (35 mm급 스테퍼)', have=4, serial=3, fivebar=3, use='직렬 J1·J2·Z / 5절 관절 A·B·Z',

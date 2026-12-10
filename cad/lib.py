@@ -134,22 +134,28 @@ def nema17_kobra():
 
 
 # ---------------------------------------------------------------- Kobra 바닥 발 (V5.4)
-KFOOT = dict(d=30.0, h=12.0, rub_d=26.0, rub_h=2.0, screw=4, screw_L=10)
-# 가정 (실물 확인 전): 원통 Ø30 x 12 (플라스틱 몸통 10 + 고무 바닥 2), 윗면 가운데 M4 암나사 깊이 8.
-# 사용자 2026-12-09: TPU 프린터가 없어 TPU 발 대신 Kobra 원래 바닥 발을 씀. 사진·치수 요청함.
+KFOOT = dict(d_top=19.4, d_bot=17.0, h=19.6, screw=4, stud_L=10.0)
+# 사용자 실측 2026-12-10 (사진): 검은 테이퍼 원통, 높이 19.6, 윗면(스터드 쪽) Ø19.4 -> 바닥 Ø17, 윗면 가운데 M4 수나사 스터드 (발과 한 몸).
+# 스터드 길이는 사진 비율로 약 10 (실측 아님). 바닥판 모서리 구멍 Ø4.5 에 스터드를 넣고 위에서 M4 너트.
 
 
-def kobra_foot():
-    """Kobra 2 Max 바닥 발 (가정 치수). 원점 = 윗면 중심 (바닥판 아랫면에 닿는 면), 몸통은 -z"""
+def kobra_foot(stud=True):
+    """Kobra 2 Max 바닥 발 (실측 2026-12-10). 원점 = 윗면 중심 (바닥판 아랫면에 닿는 면), 몸통은 -z, 스터드는 +z.
+    stud=False 면 몸통만 (스터드는 따로 그릴 때)"""
     k = KFOOT
-    body = cyl(k['d'] / 2, k['h'] - k['rub_h'], z=-(k['h'] - k['rub_h']))
+    body = Pos(0, 0, -k['h']) * Cone(k['d_bot'] / 2, k['d_top'] / 2, k['h'], align=(Align.CENTER, Align.CENTER, Align.MIN))
     try:
-        body = fillet(body.edges().group_by(Axis.Z)[0], 1.5)
+        body = fillet(body.edges().group_by(Axis.Z)[0], 1.0)            # 바닥 모서리 R1 (사진: 둥근 바닥 테두리)
     except Exception:
         pass
-    body -= cyl(k['screw'] / 2 * 0.85, 8.5, z=-8)                         # M4 암나사 (금속 인서트 가정)
-    rub = cyl(k['rub_d'] / 2, k['rub_h'], z=-k['h'])
-    return body + rub
+    if stud:
+        s = cyl(k['screw'] / 2 * 0.97, k['stud_L'])
+        try:
+            s = chamfer(s.edges().group_by(Axis.Z)[-1], 0.4)
+        except Exception:
+            pass
+        body += s
+    return body
 
 
 # ---------------------------------------------------------------- 서보 그리퍼
