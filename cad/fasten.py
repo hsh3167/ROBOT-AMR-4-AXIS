@@ -81,11 +81,11 @@ def buy_len(d, L):
     return L2
 
 
-def put(body, d, L, p, n, use, tag=KOBRA, head='sh', nut=None, kind='insert', note='', src=None):
+def put(body, d, L, p, n, use, tag=KOBRA, head='sh', nut=None, kind='insert', note='', src=None, keep=False, nut_src=None):
     """나사 1개 (+ 너트) 를 body 에 넣는다.
     nut = None 또는 (머리 아랫면에서 너트 자리면까지 거리 = 조이는 두께, nylon 여부). 너트는 그 자리면에서 몸통 방향(끝 쪽)으로 놓임.
     kind = insert(열압입 인서트) / tap(프린트에 직접 탭·셀프탭) / nut / thread(상대 부품 암나사)"""
-    if d in BUY_LEN and tag != STOCK:
+    if d in BUY_LEN and tag != STOCK and not keep:                 # keep = 길이를 아는 Kobra 나사 (예: 바닥 발 볼트, 사용자 실측)
         L = buy_len(d, L); head = 'sh'; tag = BUY
         if kind == 'tap' and note.startswith('Kobra'):
             note = ''
@@ -99,7 +99,8 @@ def put(body, d, L, p, n, use, tag=KOBRA, head='sh', nut=None, kind='insert', no
         dist, nyl, hov = (tuple(nut) + (None,))[:3] if isinstance(nut, tuple) else (nut, False, None)
         nd, nh = dist, (NYLOC.get(d, NUT[d][1] * 1.4) if nyl else (hov or NUT[d][1]))
         thin = ' 3종(얇은)' if hov else ''
-        body.add(f'체결 너트 M{d:g}{" 나일론" if nyl else ""}{thin} ({src}) - {use}', T * Pos(0, 0, -dist) * nut_shape(d, nyl, hov), tag)
+        ntag = BUY if nut_src else tag
+        body.add(f'체결 너트 M{d:g}{" 나일론" if nyl else ""}{thin} ({nut_src or src}) - {use}', T * Pos(0, 0, -dist) * nut_shape(d, nyl, hov), ntag)
     REG.append(dict(body=body.name, label=lab, p=[float(v) for v in p], n=[float(v) for v in Vector(*n).normalized()],
                     d=d, L=L, head=head, nut=bool(nut), nut_d=nd, nut_h=nh, nut_s=NUT[d][0] if nut else 0, kind=kind))
 

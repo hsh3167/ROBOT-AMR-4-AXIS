@@ -489,13 +489,15 @@ def base4(P, A, zc_min, zc_max):
     corners = [(sx * 195, yy) for sx in (-1, 1) for yy in (gy0 + 20, gy1 - 20)]
     gp = holes(gp, corners, lib.KFOOT['screw'] + 0.5, zt - gt - 1, zt + 1)
     base.add('바닥판: Kobra 베드 알루판 3t 430x430 (재사용, 1장)', gp, KOBRA,
-             note='넘어짐 방지용 넓은 발판 + 밸러스트. 원래 베드 구멍 그대로 + 드릴: Ø5.5 x10 (베이스판 6, 컬럼 발 4), Ø4.5 x6 (PSU 4, 커버·홀더 2). 모서리 Ø4.5 x4 = Kobra 바닥 발 나사 (V5.4)')
-    # V5.4: TPU 발 (TPU 프린터 없음) -> Kobra 2 Max 원래 바닥 발 4개 재사용 (사용자 2026-12-09). 치수는 실물 확인 전 가정.
+             note='넘어짐 방지용 넓은 발판 + 밸러스트. 원래 베드 구멍 그대로 + 드릴: Ø5.5 x10 (베이스판 6, 컬럼 발 4), Ø4.5 x6 (PSU 4, 커버·홀더 2). 모서리 Ø4.5 x4 = Kobra 바닥 발 M4x25 볼트 (V5.5 실측)')
+    # V5.4: TPU 발 (TPU 프린터 없음) -> Kobra 2 Max 원래 바닥 발 4개 재사용 (사용자 2026-12-09). V5.5: 사용자 실측 치수, 발 원래 M4x25 볼트 + 위에서 너트
     for cx_, cy_ in corners:
-        base.add('바닥 발 (Kobra 2 Max 원래 발 재사용, 고무 바닥, 치수 가정)', Pos(cx_, cy_, zt - gt) * lib.kobra_foot(), KOBRA,
-                 note='원래 프린터 바닥 프레임에서 뺀 발. 가운데 나사로 바닥판 모서리 구멍에 고정. 실물 치수·나사 크기 확인 필요')
-        put(base, lib.KFOOT['screw'], lib.KFOOT['screw_L'], (cx_, cy_, zt), (0, 0, -1), '바닥 발 -> 바닥판 모서리 (위에서, 발 암나사)', kind='thread',
-            note='Kobra 발 원래 나사')
+        kf = lib.KFOOT
+        base.add('바닥 발 (Kobra 2 Max 원래 발 재사용, 실측 Ø19.4/Ø17 x 19.6, M4x25 볼트 관통)', Pos(cx_, cy_, zt - gt) * lib.kobra_foot(), KOBRA,
+                 note='원래 프린터 바닥에서 뺀 발과 볼트 (사용자 실측 2026-12-10). 볼트를 발 바닥에서 넣어 바닥판 모서리 Ø4.5 를 지나 위에서 M4 너트')
+        zh = zt - gt - kf['h'] + kf['cb_h']                                     # 볼트 머리 아랫면 (발 바닥 자리 바닥)
+        put(base, 4, kf['bolt_L'], (cx_, cy_, zh), (0, 0, 1), '바닥 발 -> 바닥판 모서리 (발 아래에서, 위에서 너트)',
+            nut=(zt - zh, False), kind='nut', keep=True, nut_src='구매', note='Kobra 발 원래 볼트 M4x25 (사용자 실측)')
     psu = Pos(0, pyc, zt) * lib.kobra_psu()
     base.add('Kobra PSU 24V 500W (재사용, 세워서 고정, 213.9x113x50)', psu, KOBRA,
              note='치수 = Anycubic 스토어 Kobra 2 Max 전원 부품. 사진: Chengliang P500W24V 24V 21A, 선이 +x 끝에서 바로 나옴 (단자대 노출 없음). 팬·M4 구멍 위치는 가정 -> 실물 구멍에 맞춰 바닥판 드릴')
