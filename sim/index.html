@@ -123,11 +123,91 @@ const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 
 // ---------- 장면 ----------
 const view = ui('view');
-const renderer = new THREE.WebGLRenderer({ antialias:true, preserveDrawingBuffer:true });
+// Software depth-buffer renderer for browsers without WebGL. Uses the same STL scene and orbit controls.
+function software(){
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false});
+ let w,h,frame,pixels,depth,dirty=true,last=0;
+ const inv=()=>dirty=true;
+ for(const ev of ['click','change','input','pointerup','keydown','resize','wheel'])window.addEventListener(ev,inv,true);
+ const VP=new THREE.Matrix4(),M=new THREE.Matrix4(),localPlane=new THREE.Plane(),N=new THREE.Matrix3(),unit=new THREE.Vector3();
+ function draw(mesh){
+  if(mesh.userData.cap||!(mesh.isMesh||mesh.isLine||mesh.isPoints))return;
+  const geo=mesh.geometry,attr=geo.attributes.position,xyz=attr.array,idx=geo.index?.array,n=Math.min(geo.drawRange.count,idx?idx.length:attr.count);
+  if(!n)return;
+  const a=M.multiplyMatrices(VP,mesh.matrixWorld).elements;
+  const clipped=mesh.material.clippingPlanes?.length>0;
+  if(clipped)localPlane.copy(secPlane).applyMatrix4(new THREE.Matrix4().copy(mesh.matrixWorld).invert());
+  const tr=localPlane.normal,pts=geo._projected??(geo._projected=new Float32Array(attr.count*4));
+  for(let i=0,j=0;i<xyz.length;i+=3,j+=4){
+   const x=xyz[i],y=xyz[i+1],z=xyz[i+2],q=1/(a[3]*x+a[7]*y+a[11]*z+a[15]);
+   pts[j]=w*.5*(1+(a[0]*x+a[4]*y+a[8]*z+a[12])*q);
+   pts[j+1]=h*.5*(1-(a[1]*x+a[5]*y+a[9]*z+a[13])*q);
+   pts[j+2]=q;pts[j+3]=clipped?(x*tr.x+y*tr.y+z*tr.z+localPlane.constant)*q:1;
+  }
+  const mat=mesh.material,hex=mat.emissive?.getHex()?0xffbe4a:mat.color.getHex(),R=hex>>16,G=(hex>>8)&255,B=hex&255;
+  if(!mesh.isMesh){
+   const col=geo.attributes.color;
+   for(let i=0;i<n;i+=mesh.isLineSegments?2:1){
+    let u=4*(idx?idx[i]:i),j=mesh.isPoints?i:Math.min(i+1,n-1),v=4*(idx?idx[j]:j);
+    const dx=pts[v]-pts[u],dy=pts[v+1]-pts[u+1],len=Math.min(3000,Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy)))));
+    let color=hex;if(col)color=new THREE.Color().fromBufferAttribute(col,u/4).getHex();
+    for(let k=0;k<=len;k++){
+     const f=k/len,x=Math.round(pts[u]+dx*f),y=Math.round(pts[u+1]+dy*f),p=y*w+x,q=pts[u+2]*(1-f)+pts[v+2]*f;
+     if(x>=0&&x<w&&y>=0&&y<h&&q>=depth[p])pixels[p]=0xff000000|((color&255)<<16)|(color&0xff00)|(color>>16);
+    }
+   }
+   return;
+  }
+  const norm=geo.attributes.normal?.array;N.getNormalMatrix(mesh.matrixWorld);
+  for(let i=0;i<n;i+=3){
+   const u=4*(idx?idx[i]:i),v=4*(idx?idx[i+1]:i+1),t=4*(idx?idx[i+2]:i+2);
+   const ax=pts[u],ay=pts[u+1],bx=pts[v],by=pts[v+1],cx=pts[t],cy=pts[t+1],
+   az=pts[u+2],bz=pts[v+2],cz=pts[t+2],ac=pts[u+3],bc=pts[v+3],cc=pts[t+3];
+   if(az<=0||bz<=0||cz<=0||Math.max(ac,bc,cc)<0)continue;
+   const area=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+   if(Math.abs(area)<.02||(!clipped&&area>0))continue;
+   const x0=Math.max(0,Math.ceil(Math.min(ax,bx,cx))),x1=Math.min(w-1,Math.floor(Math.max(ax,bx,cx))),
+   y0=Math.max(0,Math.ceil(Math.min(ay,by,cy))),y1=Math.min(h-1,Math.floor(Math.max(ay,by,cy)));
+   if(x0>x1||y0>y1)continue;
+   let light=1;
+   if(norm){unit.fromArray(norm,u*.75).applyNormalMatrix(N);light=.68+.35*Math.max(0,unit.x*.4-unit.y*.5+unit.z*.76)+.13*unit.z}
+   if(area>0)light*=.55;
+   const shade=0xff000000|(Math.min(255,B*light)<<16)|(Math.min(255,G*light)<<8)|Math.min(255,R*light);
+   const db=(cy-ay)/area,dc=(ay-by)/area;
+   for(let y=y0;y<=y1;y++){
+    let b=(x0-ax)*db-(y-ay)*(cx-ax)/area,c=(x0-ax)*dc+(y-ay)*(bx-ax)/area;
+    for(let x=x0,p=y*w+x0;x<=x1;x++,p++,b+=db,c+=dc){
+     if(b<0||c<0||b+c>1)continue;
+     const z=az+b*(bz-az)+c*(cz-az);
+     if(z<=depth[p]||(clipped&&ac+b*(bc-ac)+c*(cc-ac)<0))continue;
+     pixels[p]=shade;depth[p]=z;
+    }
+   }
+  }
+ }
+ return {domElement:canvas,soft:true,inv,setPixelRatio(){},setSize(x,y){
+  const scale=Math.min(1,1200/Math.max(x,y));w=canvas.width=Math.max(1,Math.round(x*scale));h=canvas.height=Math.max(1,Math.round(y*scale));
+  canvas.style.width=x+'px';canvas.style.height=y+'px';frame=ctx.createImageData(w,h);pixels=new Uint32Array(frame.data.buffer);depth=new Float32Array(w*h);inv();
+ },render(scene,camera){
+  if(!dirty&&performance.now()-last<1500)return;
+  dirty=false;last=performance.now();scene.updateMatrixWorld();camera.updateMatrixWorld();
+  VP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+  pixels.fill(document.body.classList.contains('dark')?0xff17110d:0xfff9f7f6);depth.fill(0);
+  scene.traverseVisible(draw);ctx.putImageData(frame,0,0);
+ }};
+}
+const glCanvas=document.createElement('canvas');
+const gl=glCanvas.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true})||glCanvas.getContext('webgl',{antialias:true,preserveDrawingBuffer:true});
+const renderer=gl?new THREE.WebGLRenderer({canvas:glCanvas,context:gl,antialias:true,preserveDrawingBuffer:true}):software();
+
 renderer.setPixelRatio(window.devicePixelRatio); renderer.localClippingEnabled = true; view.appendChild(renderer.domElement);
 const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf6f7f9);
 const camera = new THREE.PerspectiveCamera(38, 1, 5, 8000); camera.up.set(0,0,1); camera.position.set(980,-820,720);
 const controls = new OrbitControls(camera, renderer.domElement); controls.target.set(0,20,60); controls.update();
+if(renderer.soft){
+ controls.addEventListener('change',renderer.inv);
+ const tag=document.createElement('span');tag.textContent='CPU 렌더링 · 커버는 불투명 표시';tag.style='font-size:11px;color:var(--mute);display:block';ui('release').appendChild(tag)
+}
 scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.5));
 const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(400,-500,900); scene.add(sun);
 const sun2 = new THREE.DirectionalLight(0xffffff, 0.5); sun2.position.set(-500,400,300); scene.add(sun2);
@@ -282,6 +362,7 @@ ui('cWS').onchange=e=>{ for (const r of Object.values(ROB)) r.ws.visible=e.targe
 ui('cTrail').onchange=e=>{ trail.visible=e.target.checked; };
 
 function refresh() {
+  renderer.inv?.();
   for (const [sid,key,vid,dig] of bind) ui(vid).textContent=S[key].toFixed(dig);
   const A=R.M.arm, zc=R.M.info.zc_min+S.z, s=R.solve(S.x,S.y); let status;
   if (!s) status='<span class="bad">도달 불가</span>';
