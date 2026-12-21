@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>PETG 5절 SCARA V5.8 · Kobra 2 Max</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --bg:#f6f7f9; --panel:#fff; --ink:#1d2330; --mute:#667085; --line:#e4e7ec; --ok:#12805c; --warn:#b54708; --bad:#c01048; --acc:#2f6fdb; --tab:#f2f4f7; --hud:rgba(255,255,255,.92); --btn:#fff; --track:#eef0f3; }
+  body.dark { --bg:#0d1117; --panel:#161b22; --ink:#e6edf3; --mute:#9aa4b2; --line:#30363d; --ok:#3fb950; --warn:#d29922; --bad:#f85149; --acc:#58a6ff; --tab:#21262d; --hud:rgba(22,27,34,.92); --btn:#21262d; --track:#30363d; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",sans-serif; color:var(--ink); background:var(--bg); display:flex; flex-direction:column; height:100vh; overflow:hidden; }
+  #tabs { display:flex; gap:4px; padding:8px 12px 0; background:var(--panel); border-bottom:1px solid var(--line); }
+  .tab { padding:8px 16px; border:1px solid var(--line); border-bottom:none; border-radius:8px 8px 0 0; background:var(--tab); cursor:pointer; font-size:14px; color:var(--ink); }
+  .tab.on { background:var(--panel); font-weight:bold; color:var(--acc); position:relative; top:1px; }
+  #tabs .sp { flex:1; }
+  #tabs label { font-size:12.5px; color:var(--mute); align-self:center; margin-left:10px; }
+  #main { flex:1; display:flex; min-height:0; }
+  #view { flex:1; position:relative; }
+  #view canvas { display:block; }
+  #hud { position:absolute; left:12px; top:10px; background:var(--hud); border:1px solid var(--line); border-radius:8px; padding:8px 12px; font-size:13px; line-height:1.55; max-width:460px; }
+  #legend { position:absolute; left:12px; bottom:10px; background:var(--hud); border:1px solid var(--line); border-radius:8px; padding:6px 10px; font-size:12px; }
+  #legend span.sw { display:inline-block; width:11px; height:11px; border-radius:2px; margin:0 4px 0 10px; vertical-align:-1px; }
+  #panel { width:390px; background:var(--panel); border-left:1px solid var(--line); overflow-y:auto; padding:12px 16px 40px; font-size:13px; }
+  h1 { font-size:16px; margin:0 0 2px; } .sub { color:var(--mute); font-size:12px; margin-bottom:8px; }
+  h2 { font-size:13px; margin:14px 0 6px; padding-top:10px; border-top:1px solid var(--line); }
+  .row { display:flex; align-items:center; gap:8px; margin:5px 0; }
+  .row label { width:100px; color:var(--mute); } .row input[type=range] { flex:1; }
+  .row .v { width:62px; text-align:right; font-variant-numeric:tabular-nums; }
+  button { font:inherit; color:var(--ink); border:1px solid var(--line); background:var(--btn); border-radius:6px; padding:5px 10px; cursor:pointer; }
+  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); } button:disabled { opacity:.5; }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  td, th { padding:3px 4px; border-bottom:1px solid var(--line); text-align:right; } td:first-child, th:first-child { text-align:left; }
+  .bar { height:8px; background:var(--track); border-radius:4px; overflow:hidden; } .bar > div { height:100%; }
+  .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
+  .note { color:var(--mute); font-size:11.5px; line-height:1.5; }
+  .bom td { text-align:left; font-size:12px; }
+  .buyLink { display:inline-block; color:var(--acc); font-size:11.5px; font-weight:600; line-height:1.55; text-decoration:underline; text-underline-offset:2px; overflow-wrap:anywhere; } .buyLinks { display:block; margin-top:3px; } #buy .bom td { vertical-align:top; } .tag { display:inline-block; font-size:11px; padding:0 5px; border-radius:3px; color:#fff; white-space:nowrap; }
+  select { font:inherit; color:var(--ink); background:var(--btn); border:1px solid var(--line); border-radius:6px; padding:3px 6px; }
+  #pinfo { position:absolute; right:12px; top:10px; width:330px; background:var(--hud); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:12.5px; line-height:1.55; display:none; z-index:4; }
+  #pinfo h3 { margin:0 0 6px; font-size:14px; } #pinfo table td { text-align:left; border:none; padding:2px 4px; vertical-align:top; } #pinfo table td:first-child { color:var(--mute); width:70px; white-space:nowrap; }
+  #pinfo .x { position:absolute; right:8px; top:6px; cursor:pointer; color:var(--mute); font-size:16px; }
+  .bom tr { cursor:pointer; } .bom tr:hover td { background:var(--track); } .bom tr.sel td { background:rgba(47,111,219,.18); }
+  #cmpDiv { background:var(--panel); color:var(--ink); }
+  #cmp td, #cmp th { font-size:13px; padding:6px 8px; text-align:left; vertical-align:top; }
+#release {margin:10px 0 14px;line-height:1.6;border-left:3px solid #168a78;padding:2px 0 2px 10px}
+#release a,#loading a{color:var(--acc);text-underline-offset:3px}
+#release .row {flex-wrap:wrap} #release small {font-size:12px;color:var(--mute)}
+#loading{position:fixed;inset:0;display:grid;place-content:center;background:var(--bg);z-index:50;text-align:center;line-height:2}
+#tabs{overflow-x:auto;white-space:nowrap;flex-shrink:0}
+#view{min-width:0;min-height:0;overflow:hidden}
+@media(max-width:820px){#main{flex-direction:column}#panel{width:100%;height:48%;border-top:1px solid var(--line)}#legend{display:none}#hud{font-size:11px;padding:4px;right:10px;pointer-events:none}#tabs{padding:4px 6px 0}.tab{font-size:12px;padding:7px 8px}#view{flex:1}body{height:100dvh}}
+</style>
+<script type="importmap">{"imports": {"three": "./vendor/three.module.min.js", "three/addons/controls/OrbitControls.js": "./vendor/OrbitControls.js", "three/addons/loaders/STLLoader.js": "./vendor/STLLoader.js"}}</script>
+</head>
+<body>
+<div id="loading"><b>5절 SCARA · V5.8</b><span id="progress">3D 조립도를 불러오는 중입니다.</span><a href="./SCARA_Fivebar_V58_Print.zip" download>출력 파일과 조립 안내 다운로드</a><a href="./SCARA_Fivebar_V58_CAD.zip" download>STEP 조립체와 CAD 소스 다운로드</a></div>
+<div id="tabs">
+  <div class="tab on" data-r="fivebar">5절 SCARA · V5.8</div>
+  <div class="tab" data-r="serial">직렬 SCARA · 기존형</div>
+  <div class="tab" data-r="compare">비교표</div>
+  <span class="sp"></span>
+  <label><input type="checkbox" id="cDesk" checked> 책상 표시</label>
+  <label><input type="checkbox" id="cEnc" checked> 인클로저 벽/뚜껑</label>
+  <label><input type="checkbox" id="cBolt" checked> 체결 나사·너트</label>
+  <label><input type="checkbox" id="cWS" checked> 작업영역</label>
+  <label><input type="checkbox" id="cTrail" checked> 궤적</label>
+  <button id="btnDark" style="margin:0 0 6px 12px;padding:3px 10px">🌙 다크모드</button>
+</div>
+<div id="main">
+<div id="view"><div id="hud"></div><div id="pinfo"></div>
+  <div id="legend">부품 출처:<span class="sw" style="background:#e8892b"></span>회사재고<span class="sw" style="background:#3b7dd8"></span>Kobra 2 Max<span class="sw" style="background:#d64545"></span>구매<span class="sw" style="background:#b8bec8"></span>3D프린트/제작
+  &nbsp;· 바닥 점: 초록 조건수&lt;2, 노랑&lt;3, 빨강 비권장<br>초록 사각형 = 권장 작업영역, 주황 = 바닥판 위 내려놓는 자리(직렬), 회색 판 = 책상</div></div>
+<div id="panel">
+  <h1 id="title"></h1><div class="sub" id="subtitle"></div>
+  <div id="release">
+<b>인서트 없는 PETG 시제</b> · <a href="./index.html">기존 V5.7</a><br> &nbsp; <a href="./SCARA_Fivebar_V58_Print.zip" download>STL 31개 · 시험편 · 조립 안내</a> &nbsp; <a href="./SCARA_Fivebar_V58_CAD.zip" download>STEP · 소스</a> &nbsp; <a href="./SCARA_Fivebar_V58_Purchase_BOM.csv" download>구매 BOM (CSV)</a>
+<div style="margin-top:6px"><a href="./SCARA_V58_Tap_Map.html" target="_blank" rel="noopener">탭·너트 위치도</a> &nbsp; <a href="./Fit_Check_M3_M5.stl" download>시험편 STL</a> &nbsp; <a href="./assembly58.md" download>조립 안내</a></div>
+<small>M3×0.5 직접 탭 44곳 · M5 너트 포켓 5곳<br>캡과 브리지판에는 M3×12를 씁니다. 손목 너트는 C 브래킷을 닫기 전에 넣으세요.</small>
+<div class="row"><button id="overview">전체</button><button id="wrist">손목 확대</button><button id="elbow">팔꿈치 확대</button><button id="wheels">Z 가이드</button></div>
+<small id="focusNote">X ±150 · Y 120~280 mm &nbsp; | &nbsp; 시험물 20 × 20 × 60 mm</small>
+<details><summary style="cursor:pointer">조립 변경점과 검증 범위</summary>손목은 +Y 방향에서 축을 홈에 넣습니다. M5×40 아래에는 2t, 상판 M3 네 곳에는 1t 와셔가 필요합니다. 625 내륜 사이 간격은 팔꿈치 18, 손목 8 mm입니다. Z축은 직선 스페이서 4개와 좌측 장공으로 조절합니다.<br>V5.7에서 출력 부품 12개를 변경했습니다. 나사산을 생략한 가공 전 모델입니다. 실제 체결력과 수명은 미검증 상태입니다. 실물 치수와 정격은 검증 전입니다. 상세 조립 절차는 출력 ZIP에 있습니다.</details></div>
+<div class="row"><button id="btnDemo" class="primary">▶ 픽앤플레이스 데모</button><button id="btnStop">정지</button><button id="btnHome">홈</button></div>
+  <div class="note">부품을 클릭하면 이름·출처·크기를 보여 줍니다 (아래 부품 목록을 눌러도 됨). 빈 바닥을 클릭하면 끝단이 그 XY로 이동합니다. 드래그=회전, 휠=확대, 우클릭 드래그=이동.</div>
+  <h2>단면 보기</h2>
+  <div class="row"><label><input type="checkbox" id="cSec"> 단면 켜기</label><select id="secAxis"><option value="x">X 평면 (YZ 단면)</option><option value="y">Y 평면 (XZ 단면)</option><option value="z">Z 평면 (수평 단면)</option></select><button id="btnFlip" title="남기는 쪽 바꾸기">⇄</button></div>
+  <div class="row"><label>단면 위치</label><input id="secPos" type="range" min="-300" max="300" step="1"><span class="v" id="vsec"></span></div>
+  <div class="row"><button id="secJ1">J1 축</button><button id="secJ2">J2 축</button><button id="secCol">Z 컬럼</button><button id="secTip">끝단</button><button id="secView">정면에서 보기</button></div>
+  <div class="note">CAD처럼 평면 한쪽을 잘라 냅니다. 잘린 면은 부품 색을 어둡게 칠해 보여 줍니다. 인클로저 벽은 단면에서 제외됩니다.</div>
+  <h2>끝단 목표 (로봇 원점 기준, mm)</h2>
+  <div class="row"><label>X</label><input id="sx" type="range" min="-260" max="260" step="1"><span class="v" id="vx"></span></div>
+  <div class="row"><label>Y</label><input id="sy" type="range" min="-80" max="360" step="1"><span class="v" id="vy"></span></div>
+  <div class="row"><label>Z 캐리지 높이</label><input id="sz" type="range" min="0" max="100" step="1"><span class="v" id="vz"></span></div>
+  <div class="row"><label>손목 yaw (°)</label><input id="syaw" type="range" min="-180" max="180" step="1"><span class="v" id="vyaw"></span></div>
+  <div class="row"><label>집게 한쪽 이동 (mm)</label><input id="sgrip" type="range" min="0" max="12" step="0.5"><span class="v" id="vgrip"></span></div>
+  <h2>관절 상태</h2><table id="joints"></table>
+  <h2>직결 모터 토크 검토 (현재 자세)</h2>
+  <div class="row"><label>페이로드 (g)</label><input id="spay" type="range" min="0" max="1000" step="10"><span class="v" id="vpay"></span></div>
+  <div class="row"><label>가속도 (m/s²)</label><input id="sacc" type="range" min="0.1" max="3" step="0.05"><span class="v" id="vacc"></span></div>
+  <div class="row"><label>모터 토크 (Nm)</label><input id="stq" type="range" min="0.05" max="0.6" step="0.01"><span class="v" id="vtq"></span></div>
+  <div id="torque"></div>
+  <div class="note" id="massnote"></div>
+  <h2>데모 설정</h2>
+  <div class="row"><label>최대 속도 (mm/s)</label><input id="svel" type="range" min="20" max="400" step="10"><span class="v" id="vvel"></span></div>
+  <div class="row"><label>데모 가속 (m/s²)</label><input id="sdacc" type="range" min="0.1" max="3" step="0.05"><span class="v" id="vdacc"></span></div>
+  <h2>준비할 부품과 수량 · 구매 링크</h2><div id="buy"></div>
+  <h2>Kobra 분해 목록 (2대에서 뺄 것, 부위 순서)</h2><div id="kobra"></div>
+  <h2>부품 목록 (모델 기준, 누르면 3D에서 표시)</h2><div id="bom"></div>
+</div>
+</div>
+<script>window.addEventListener('error',()=>{document.getElementById('progress').textContent='3D를 열지 못했습니다. WebGL 지원과 네트워크를 확인하세요.'});window.addEventListener('unhandledrejection',()=>{document.getElementById('progress').textContent='3D 자료 연결 실패 · 새로고침해 주세요.'})</script><script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { STLLoader } from 'three/addons/loaders/STLLoader.js';
+// Read the frozen V5.5 asset snapshot as data. No code from the snapshot is executed.
+const read=async name=>{const r=await fetch(name); if(!r.ok)throw Error(name+' '+r.status);return r};
+const [snap,delta]=await Promise.all([read('./v55.html').then(r=>r.text()),read('./v58.bin').then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json())]);
+function asset(k){const marker='const '+k+' = ';const i=snap.indexOf(marker);if(i<0) throw Error(k);return JSON.parse(snap.slice(i+marker.length,snap.indexOf('\n',i)).trim().replace(/;$/,''))}
+const DATA=asset('DATA'),STL=asset('STL');
+Object.assign(STL.fivebar,delta.patch);
+Object.assign(DATA.fivebar,delta.m);
+for(const k of DATA.fivebar.kobra) if(k.part.includes('편심너트'))Object.assign(k,{part:'직선 휠 스페이서 Ø8 × 6.4',have:'실측',note:'좌측 장공으로 조정'});
+document.getElementById('progress').textContent='부품을 배치하고 있습니다.';
+const rad = Math.PI/180, deg = 180/Math.PI;
+const ui = id => document.getElementById(id);
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+
+// ---------- 장면 ----------
+const view = ui('view');
+// Software depth-buffer renderer for browsers without WebGL. Uses the same STL scene and orbit controls.
+function software(){
+ const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d',{alpha:false});
+ let w,h,frame,pixels,depth,dirty=true,last=0;
+ const inv=()=>dirty=true;
+ for(const ev of ['click','change','input','pointerup','keydown','resize','wheel'])window.addEventListener(ev,inv,true);
+ const VP=new THREE.Matrix4(),M=new THREE.Matrix4(),localPlane=new THREE.Plane(),N=new THREE.Matrix3(),unit=new THREE.Vector3();
+ function draw(mesh){
+  if(mesh.userData.cap||!(mesh.isMesh||mesh.isLine||mesh.isPoints))return;
+  const geo=mesh.geometry,attr=geo.attributes.position,xyz=attr.array,idx=geo.index?.array,n=Math.min(geo.drawRange.count,idx?idx.length:attr.count);
+  if(!n)return;
+  const a=M.multiplyMatrices(VP,mesh.matrixWorld).elements;
+  const clipped=mesh.material.clippingPlanes?.length>0;
+  if(clipped)localPlane.copy(secPlane).applyMatrix4(new THREE.Matrix4().copy(mesh.matrixWorld).invert());
+  const tr=localPlane.normal,pts=geo._projected??(geo._projected=new Float32Array(attr.count*4));
+  for(let i=0,j=0;i<xyz.length;i+=3,j+=4){
+   const x=xyz[i],y=xyz[i+1],z=xyz[i+2],q=1/(a[3]*x+a[7]*y+a[11]*z+a[15]);
+   pts[j]=w*.5*(1+(a[0]*x+a[4]*y+a[8]*z+a[12])*q);
+   pts[j+1]=h*.5*(1-(a[1]*x+a[5]*y+a[9]*z+a[13])*q);
+   pts[j+2]=q;pts[j+3]=clipped?(x*tr.x+y*tr.y+z*tr.z+localPlane.constant)*q:1;
+  }
+  const mat=mesh.material,hex=mat.emissive?.getHex()?0xffbe4a:mat.color.getHex(),R=hex>>16,G=(hex>>8)&255,B=hex&255;
+  if(!mesh.isMesh){
+   const col=geo.attributes.color;
+   for(let i=0;i<n;i+=mesh.isLineSegments?2:1){
+    let u=4*(idx?idx[i]:i),j=mesh.isPoints?i:Math.min(i+1,n-1),v=4*(idx?idx[j]:j);
+    const dx=pts[v]-pts[u],dy=pts[v+1]-pts[u+1],len=Math.min(3000,Math.max(1,Math.ceil(Math.max(Math.abs(dx),Math.abs(dy)))));
+    let color=hex;if(col)color=new THREE.Color().fromBufferAttribute(col,u/4).getHex();
+    for(let k=0;k<=len;k++){
+     const f=k/len,x=Math.round(pts[u]+dx*f),y=Math.round(pts[u+1]+dy*f),p=y*w+x,q=pts[u+2]*(1-f)+pts[v+2]*f;
+     if(x>=0&&x<w&&y>=0&&y<h&&q>=depth[p])pixels[p]=0xff000000|((color&255)<<16)|(color&0xff00)|(color>>16);
+    }
+   }
+   return;
+  }
+  const norm=geo.attributes.normal?.array;N.getNormalMatrix(mesh.matrixWorld);
+  for(let i=0;i<n;i+=3){
+   const u=4*(idx?idx[i]:i),v=4*(idx?idx[i+1]:i+1),t=4*(idx?idx[i+2]:i+2);
+   const ax=pts[u],ay=pts[u+1],bx=pts[v],by=pts[v+1],cx=pts[t],cy=pts[t+1],
+   az=pts[u+2],bz=pts[v+2],cz=pts[t+2],ac=pts[u+3],bc=pts[v+3],cc=pts[t+3];
+   if(az<=0||bz<=0||cz<=0||Math.max(ac,bc,cc)<0)continue;
+   const area=(bx-ax)*(cy-ay)-(by-ay)*(cx-ax);
+   if(Math.abs(area)<.02||(!clipped&&area>0))continue;
+   const x0=Math.max(0,Math.ceil(Math.min(ax,bx,cx))),x1=Math.min(w-1,Math.floor(Math.max(ax,bx,cx))),
+   y0=Math.max(0,Math.ceil(Math.min(ay,by,cy))),y1=Math.min(h-1,Math.floor(Math.max(ay,by,cy)));
+   if(x0>x1||y0>y1)continue;
+   let light=1;
+   if(norm){unit.fromArray(norm,u*.75).applyNormalMatrix(N);light=.68+.35*Math.max(0,unit.x*.4-unit.y*.5+unit.z*.76)+.13*unit.z}
+   if(area>0)light*=.55;
+   const shade=0xff000000|(Math.min(255,B*light)<<16)|(Math.min(255,G*light)<<8)|Math.min(255,R*light);
+   const db=(cy-ay)/area,dc=(ay-by)/area;
+   for(let y=y0;y<=y1;y++){
+    let b=(x0-ax)*db-(y-ay)*(cx-ax)/area,c=(x0-ax)*dc+(y-ay)*(bx-ax)/area;
+    for(let x=x0,p=y*w+x0;x<=x1;x++,p++,b+=db,c+=dc){
+     if(b<0||c<0||b+c>1)continue;
+     const z=az+b*(bz-az)+c*(cz-az);
+     if(z<=depth[p]||(clipped&&ac+b*(bc-ac)+c*(cc-ac)<0))continue;
+     pixels[p]=shade;depth[p]=z;
+    }
+   }
+  }
+ }
+ return {domElement:canvas,soft:true,inv,setPixelRatio(){},setSize(x,y){
+  const scale=Math.min(1,1200/Math.max(x,y));w=canvas.width=Math.max(1,Math.round(x*scale));h=canvas.height=Math.max(1,Math.round(y*scale));
+  canvas.style.width=x+'px';canvas.style.height=y+'px';frame=ctx.createImageData(w,h);pixels=new Uint32Array(frame.data.buffer);depth=new Float32Array(w*h);inv();
+ },render(scene,camera){
+  if(!dirty&&performance.now()-last<1500)return;
+  dirty=false;last=performance.now();scene.updateMatrixWorld();camera.updateMatrixWorld();
+  VP.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+  pixels.fill(document.body.classList.contains('dark')?0xff17110d:0xfff9f7f6);depth.fill(0);
+  scene.traverseVisible(draw);ctx.putImageData(frame,0,0);
+ }};
+}
+const glCanvas=document.createElement('canvas');
+const gl=glCanvas.getContext('webgl2',{antialias:true,preserveDrawingBuffer:true})||glCanvas.getContext('webgl',{antialias:true,preserveDrawingBuffer:true});
+const renderer=gl?new THREE.WebGLRenderer({canvas:glCanvas,context:gl,antialias:true,preserveDrawingBuffer:true}):software();
+
+renderer.setPixelRatio(window.devicePixelRatio); renderer.localClippingEnabled = true; view.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xf6f7f9);
+const camera = new THREE.PerspectiveCamera(38, 1, 5, 8000); camera.up.set(0,0,1); camera.position.set(980,-820,720);
+const controls = new OrbitControls(camera, renderer.domElement); controls.target.set(0,20,60); controls.update();
+if(renderer.soft){
+ controls.addEventListener('change',renderer.inv);
+ const tag=document.createElement('span');tag.textContent='CPU 렌더링 · 커버는 불투명 표시';tag.style='font-size:11px;color:var(--mute);display:block';ui('release').appendChild(tag)
+}
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 1.5));
+const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(400,-500,900); scene.add(sun);
+const sun2 = new THREE.DirectionalLight(0xffffff, 0.5); sun2.position.set(-500,400,300); scene.add(sun2);
+function resize(){ const w=view.clientWidth, h=view.clientHeight; renderer.setSize(w,h); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+window.addEventListener('resize', resize); resize();
+const loader = new STLLoader();
+const COLORS = { '회사재고':0xe8892b, 'Kobra':0x3b7dd8, '구매':0xd64545, '제작':0xb8bec8 };
+
+// ---------- 책상 (단독형: AMR 없이 책상 위 설치) ----------
+const C0 = DATA.fivebar.common;
+const DESK_Z = C0.desk_z;                 // 책상 윗면 z (로봇 원점 = 베이스판 윗면)
+const deskGroup = new THREE.Group(); scene.add(deskGroup);
+const desk = new THREE.Mesh(new THREE.BoxGeometry(1200, 750, 25),
+  new THREE.MeshStandardMaterial({ color:0xc8b79a, roughness:0.85, transparent:true, opacity:0.6 }));
+desk.position.set(0, 80, DESK_Z - 12.5); deskGroup.add(desk);
+let ground = null;
+function makeGround(dark){ if (ground) { deskGroup.remove(ground); ground.geometry.dispose(); }
+  ground = new THREE.GridHelper(1200, 24, dark?0x3a424e:0xa89a80, dark?0x232a33:0xd9cdb8); ground.rotation.x = Math.PI/2; ground.position.set(0,80,DESK_Z+0.3); deskGroup.add(ground); }
+makeGround(false);
+// 물건 받침 높이: 바닥판(Kobra 베드판) 위면 바닥판 윗면, 아니면 책상
+const onPlate = (x,y,M) => Math.abs(x) <= M.common.gplate/2 && y >= M.common.gplate_y[0] && y <= M.common.gplate_y[1];
+const restZ = (x,y,M) => onPlate(x,y,M) ? -C0.base_t : DESK_Z;
+
+// ---------- 로봇 공통 ----------
+const caps = [], clipMats = [];
+function buildRobot(key) {
+  const M = DATA[key]; const root = new THREE.Group(); scene.add(root);
+  const bodies = {}; const encMeshes = [], meshes = [];
+  for (const [bname, parts] of Object.entries(M.bodies)) {
+    const g = new THREE.Group(); root.add(g); bodies[bname] = g;
+    for (const p of parts) {
+      const geo = loader.parse(b64(STL[key][p.file]).buffer); geo.computeVertexNormals();
+      const base = new THREE.Color(COLORS[p.tag]||0xb8bec8);
+      const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color:base, metalness:0.15, roughness:0.6, flatShading:true }));
+      mesh.userData = { part:p, body:bname, robot:key };
+      if (p.name.includes('인클로저')) { encMeshes.push(mesh); mesh.material.transparent = true; mesh.material.opacity = 0.3; mesh.material.depthWrite = false; }
+      else { const cap = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color:base.clone().multiplyScalar(0.5), side:THREE.BackSide }));
+        cap.visible = false; cap.userData.cap = true; mesh.add(cap); caps.push(cap); clipMats.push(mesh.material, cap.material); }
+      meshes.push(mesh); g.add(mesh);
+    }
+  }
+  const A = M.arm, zs = -C0.base_t + 0.6;
+  const ws = new THREE.Group(); root.add(ws);
+  ws.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(A.ws_x[0],A.ws_y[0],zs), new THREE.Vector3(A.ws_x[1],A.ws_y[0],zs),
+    new THREE.Vector3(A.ws_x[1],A.ws_y[1],zs), new THREE.Vector3(A.ws_x[0],A.ws_y[1],zs)]), new THREE.LineBasicMaterial({ color:0x12805c })));
+  if (A.tray) { const [x0,x1,y0,y1]=A.tray; ws.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints([
+    new THREE.Vector3(x0,y0,zs), new THREE.Vector3(x1,y0,zs), new THREE.Vector3(x1,y1,zs), new THREE.Vector3(x0,y1,zs)]), new THREE.LineBasicMaterial({ color:0xe8892b }))); }
+  return { key, M, root, bodies, encMeshes, meshes, tipZ:M.info.tip_z, ws };
+}
+function addWsPoints(R) {
+  const pos=[], col=[], zs=-C0.base_t+0.4;
+  for (let x=-300; x<=300; x+=8) for (let y=-120; y<=400; y+=8) {
+    const s = R.solve(x,y); if (!s || R.limitBad(s)) continue;
+    const c = s.cond; pos.push(x,y,zs); col.push(...(c<2?[0.07,0.6,0.35]:c<3?[0.95,0.75,0.1]:[0.85,0.2,0.3]));
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos,3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col,3));
+  R.ws.add(new THREE.Points(g, new THREE.PointsMaterial({ size:4, vertexColors:true, transparent:true, opacity:0.6 })));
+}
+function svd2(J){ const tr=J[0][0]**2+J[0][1]**2+J[1][0]**2+J[1][1]**2, dj=J[0][0]*J[1][1]-J[0][1]*J[1][0];
+  const disc=Math.sqrt(Math.max(tr*tr/4-dj*dj,0)); return [Math.sqrt(tr/2+disc), Math.sqrt(Math.max(tr/2-disc,1e-18))]; }
+function inv2(J){ const d=J[0][0]*J[1][1]-J[0][1]*J[1][0]; return [[J[1][1]/d,-J[0][1]/d],[-J[1][0]/d,J[0][0]/d]]; }
+const wrap = v => ((v+540)%360)-180;
+const MASS = { motor:0.309, brg6001:0.036, sleeve:0.02, rotor:5.4e-6, wristBracket:0.041, servo:0.065, gripMech:0.16 };
+const tipMass = pay => MASS.motor + MASS.wristBracket + MASS.servo + MASS.gripMech + pay;   // 어댑터보드/강압모듈은 캐리지로 이동
+
+// ---------- 5절 링크 ----------
+const RF = buildRobot('fivebar');
+{ const A = RF.M.arm, d=A.d, L1=A.L1, L2=A.L2;
+  RF.title = '5절 링크 SCARA V5.8'; RF.sub = 'Kobra 2 Max 재사용 · 고정축 간격 100 mm · 링크 170 / 230 mm';
+  RF.home = { x:0, y:170 }; RF.pick = { x:-90, y:250 }; RF.place = { x:100, y:170 };   // 둘 다 로봇 앞 책상 위
+  RF.solve = (x,y) => {
+    const o={};
+    for (const [k,bx,sg] of [['A',-d/2,1],['B',d/2,-1]]) { const vx=x-bx, vy=y, r=Math.hypot(vx,vy), c=(r*r+L1*L1-L2*L2)/(2*L1*r);
+      if (!(Math.abs(c)<=1)||r<1e-6) return null; const q=Math.atan2(vy,vx)+sg*Math.acos(c); o['q'+k]=q; o['E'+k]=[bx+L1*Math.cos(q),L1*Math.sin(q)]; }
+    o.phiL=Math.atan2(y-o.EA[1],x-o.EA[0]); o.phiR=Math.atan2(y-o.EB[1],x-o.EB[0]);
+    const uA=[x-o.EA[0],y-o.EA[1]], uB=[x-o.EB[0],y-o.EB[1]], dA=[-L1*Math.sin(o.qA),L1*Math.cos(o.qA)], dB=[-L1*Math.sin(o.qB),L1*Math.cos(o.qB)];
+    const det=uA[0]*uB[1]-uA[1]*uB[0]; if (Math.abs(det)<1e-9) return null;
+    const bA=uA[0]*dA[0]+uA[1]*dA[1], bB=uB[0]*dB[0]+uB[1]*dB[1];
+    o.J=[[uB[1]*bA/det,-uA[1]*bB/det],[-uB[0]*bA/det,uA[0]*bB/det]];
+    const [s1,s2]=svd2(o.J); o.cond=s1/s2; o.smax=s1; o.wristRef=o.phiL; return o; };
+  RF.jdeg = s => [s.qA*deg, wrap(s.qB*deg)];
+  RF.limitBad = s => { const [a,b]=RF.jdeg(s); return a<A.lim_A[0]||a>A.lim_A[1]||b<A.lim_B[0]||b>A.lim_B[1]; };
+  RF.apply = (s,S,zc) => { const B=RF.bodies;
+    B.carriage.position.set(0,0,zc);
+    B.proxA.position.set(-d/2,0,zc); B.proxA.rotation.z=s.qA; B.proxB.position.set(d/2,0,zc); B.proxB.rotation.z=s.qB;
+    B.distL.position.set(s.EA[0],s.EA[1],zc); B.distL.rotation.z=s.phiL; B.distR.position.set(s.EB[0],s.EB[1],zc); B.distR.rotation.z=s.phiR; };
+  RF.jointRows = (s,S) => { const [a,b]=RF.jdeg(s); return [
+    ['J1 좌 모터 qA', a.toFixed(1)+'°', `${A.lim_A[0]}~${A.lim_A[1]}°`, a<A.lim_A[0]||a>A.lim_A[1]],
+    ['J2 우 모터 qB', b.toFixed(1)+'°', `${A.lim_B[0]}~${A.lim_B[1]}°`, b<A.lim_B[0]||b>A.lim_B[1]]]; };
+  RF.torque = (s,pay,acc) => { const L1m=L1/1000, mL1=0.24*L1/170, mL2=0.14*L2/230;
+    const Ip=MASS.rotor+mL1*L1m*L1m/3+mL2/2*L1m*L1m, mt=tipMass(pay)+mL2;
+    const Jm=s.J.map(r=>r.map(v=>v/1000)), Ji=inv2(Jm); let wA=0,wB=0;
+    for (let i=0;i<36;i++){ const th=i*Math.PI/36, ax=acc*Math.cos(th), ay=acc*Math.sin(th);
+      const qa=Ji[0][0]*ax+Ji[0][1]*ay, qb=Ji[1][0]*ax+Ji[1][1]*ay;
+      wA=Math.max(wA,Math.abs(Jm[0][0]*mt*ax+Jm[1][0]*mt*ay+Ip*qa)); wB=Math.max(wB,Math.abs(Jm[0][1]*mt*ax+Jm[1][1]*mt*ay+Ip*qb)); }
+    return [['J1 필요 Nm',wA],['J2 필요 Nm',wB]]; };
+  RF.massNote = `가정 질량 (V5): 근위 링크 ${(240*L1/170).toFixed(0)} g (PETG 박스 벽 6, 깊은 단면 + 허브 + 6001 2개), 원위 링크 ${(140*L2/230).toFixed(0)} g (PETG 박스 벽 4, 팔꿈치 쪽 높은 단면), 끝단 = 손목모터 309 g + C브래킷 41 g + 35kg 서보 65 g + 그리퍼 160 g (V5 보강) + 페이로드 (어댑터보드는 캐리지로 이동).`;
+}
+// ---------- 직렬 ----------
+const RS = buildRobot('serial');
+{ const A = RS.M.arm, L1=A.L1, L2=A.L2, CS = RS.M.common, col = [[CS.col_x,CS.col_y],[-CS.col_x,CS.col_y]];
+  RS.title = '직렬 SCARA V5 보강판'; RS.sub = `L1=${L1}, L2=${L2} mm · 구조 전부 PETG 3D프린트 · 관절축 = 회사재고 숄더볼트 Ø12 + 6001ZZ 2개 (구매), 모터는 거꾸로 매달아 허브를 클램프 · 랙앤피니언 그리퍼 · 구매 74,400원 (미스미 로그인 단가 + 쉬멕스 볼트 포장) · 책상 위 단독형`;
+  RS.home = { x:0, y:190 }; RS.pick = { x:-90, y:250 }; RS.place = { x:180, y:10 };    // 로봇 앞 책상 -> 오른쪽 옆 바닥판 위 내려놓는 자리
+  const seg=(p,a,b)=>{ const ab=[b[0]-a[0],b[1]-a[1]], t=Math.max(0,Math.min(1,((p[0]-a[0])*ab[0]+(p[1]-a[1])*ab[1])/(ab[0]**2+ab[1]**2))); return Math.hypot(p[0]-a[0]-t*ab[0],p[1]-a[1]-t*ab[1]); };
+  RS.solve = (x,y) => { const c2=(x*x+y*y-L1*L1-L2*L2)/(2*L1*L2); if (!(Math.abs(c2)<=1)) return null;
+    const q2=-Math.acos(c2), q1=Math.atan2(y,x)-Math.atan2(L2*Math.sin(q2),L1+L2*Math.cos(q2));
+    const s1=Math.sin(q1), c1=Math.cos(q1), s12=Math.sin(q1+q2), c12=Math.cos(q1+q2);
+    const o={ q1, q2, E:[L1*c1,L1*s1] }; o.J=[[-L1*s1-L2*s12,-L2*s12],[L1*c1+L2*c12,L2*c12]];
+    const [sa,sb]=svd2(o.J); o.cond=sa/Math.max(sb,1e-9); o.smax=sa; o.wristRef=q1+q2;
+    o.colClear = Math.min(...col.map(p=>Math.min(seg(p,[0,0],o.E)-15-10, seg(p,o.E,[x,y])-13-10))); return o; };
+  RS.jdeg = s => { let a=s.q1*deg; if (a<-180) a+=360; if (a>270) a-=360; return [a, s.q2*deg]; };
+  RS.limitBad = s => { const [a,b]=RS.jdeg(s); return a<A.lim_1[0]||a>A.lim_1[1]||b<A.lim_2[0]||b>A.lim_2[1]||s.colClear<0; };
+  RS.apply = (s,S,zc) => { const B=RS.bodies; B.carriage.position.set(0,0,zc);
+    B.link1.position.set(0,0,zc); B.link1.rotation.z=s.q1; B.link2.position.set(s.E[0],s.E[1],zc); B.link2.rotation.z=s.q1+s.q2; };
+  RS.jointRows = (s,S) => { const [a,b]=RS.jdeg(s); return [
+    ['J1 어깨 q1', a.toFixed(1)+'°', `${A.lim_1[0]}~${A.lim_1[1]}°`, a<A.lim_1[0]||a>A.lim_1[1]],
+    ['J2 팔꿈치 q2', b.toFixed(1)+'°', `${A.lim_2[0]}~${A.lim_2[1]}°`, b<A.lim_2[0]||b>A.lim_2[1]],
+    ['컬럼과 최소 간격', s.colClear.toFixed(0)+' mm', '0 이상', s.colClear<0]]; };
+  RS.torque = (s,pay,acc) => { const L1m=L1/1000, L2m=L2/1000, m1=0.30*L1/175, m2=0.24*L2/175;
+    const me = MASS.motor + 2*MASS.brg6001 + 0.095, mt=tipMass(pay), c2=Math.cos(s.q2), Jr=MASS.rotor;
+    const M11=Jr*2+m1*L1m*L1m/3+me*L1m*L1m+m2*(L1m*L1m+L2m*L2m/3+L1m*L2m*c2)+mt*(L1m*L1m+L2m*L2m+2*L1m*L2m*c2);
+    const M12=m2*(L2m*L2m/3+L1m*L2m*c2/2)+mt*(L2m*L2m+L1m*L2m*c2), M22=Jr+m2*L2m*L2m/3+mt*L2m*L2m;
+    const Jm=s.J.map(r=>r.map(v=>v/1000)), Ji=inv2(Jm); let w1=0,w2=0;
+    for (let i=0;i<36;i++){ const th=i*Math.PI/36, ax=acc*Math.cos(th), ay=acc*Math.sin(th);
+      const a1=Ji[0][0]*ax+Ji[0][1]*ay, a2=Ji[1][0]*ax+Ji[1][1]*ay;
+      w1=Math.max(w1,Math.abs(M11*a1+M12*a2)); w2=Math.max(w2,Math.abs(M12*a1+M22*a2)); }
+    return [['J1 필요 Nm',w1],['J2 필요 Nm',w2]]; };
+  RS.massNote = `가정 질량 (V5): 링크1 ${(300*L1/175).toFixed(0)} g (PETG 박스 벽 6, 깊은 단면, 허브 일체), 링크2 ${(240*L2/175).toFixed(0)} g (벽 4, 깊은 단면), 팔꿈치 = 모터 309 g + 6001 2개 72 g + 숄더볼트·너트 55 g + 모터 브래킷 40 g, 끝단 = 손목모터 309 g + 35kg 서보 65 g + 그리퍼 160 g (V5 보강) + C브래킷 41 g + 페이로드.`;
+}
+addWsPoints(RF); addWsPoints(RS);
+const ROB = { fivebar:RF, serial:RS };
+
+// ---------- 공용 물체, 궤적 ----------
+const obj = new THREE.Mesh(new THREE.BoxGeometry(30,30,30), new THREE.MeshStandardMaterial({ color:0x7a5af8 })); scene.add(obj);
+const objZ = (x,y) => restZ(x,y,R.M) + (R===RF?30:15);   // 30 mm 상자 중심
+const trailMax=2000, trailPos=new Float32Array(trailMax*3); let trailN=0;
+const trailGeo=new THREE.BufferGeometry(); trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos,3));
+const trail=new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color:0x2f6fdb })); scene.add(trail);
+
+// ---------- 상태 ----------
+let R = RF, demo = null;
+const S = { x:0, y:170, z:50, yaw:0, grip:10, pay:200, acc:0.35, tq:0.20, vel:100, dacc:0.35 };
+let objState='table';
+const bind=[['sx','x','vx',0],['sy','y','vy',0],['sz','z','vz',0],['syaw','yaw','vyaw',0],['sgrip','grip','vgrip',1],['spay','pay','vpay',0],['sacc','acc','vacc',2],['stq','tq','vtq',2],['svel','vel','vvel',0],['sdacc','dacc','vdacc',2]];
+for (const [sid,key] of bind) { const el=ui(sid); el.value=S[key]; el.addEventListener('input',()=>{ S[key]=parseFloat(el.value); if(['x','y','z','yaw','grip'].includes(key)) stopDemo(); refresh(); }); }
+const sync=()=>{ for (const [sid,key] of bind) ui(sid).value=S[key]; };
+ui('cDesk').onchange=e=>{ deskGroup.visible=e.target.checked; };
+ui('cEnc').onchange=e=>{ for (const r of Object.values(ROB)) r.encMeshes.forEach(m=>m.visible=e.target.checked); };
+ui('cBolt').onchange=e=>{ for (const r of Object.values(ROB)) for (const m of r.meshes) if (m.userData.part.name.startsWith('체결')) m.visible=e.target.checked; };
+ui('cWS').onchange=e=>{ for (const r of Object.values(ROB)) r.ws.visible=e.target.checked; };
+ui('cTrail').onchange=e=>{ trail.visible=e.target.checked; };
+
+function refresh() {
+  renderer.inv?.();
+  for (const [sid,key,vid,dig] of bind) ui(vid).textContent=S[key].toFixed(dig);
+  const A=R.M.arm, zc=R.M.info.zc_min+S.z, s=R.solve(S.x,S.y); let status;
+  if (!s) status='<span class="bad">도달 불가</span>';
+  else {
+    R.apply(s,S,zc);
+    if(R===RF)for(const mesh of R.bodies.tool.children) if(/^tool_(02|03|13|14|15|16)\.stl$/.test(mesh.userData.part.file))mesh.rotation.z=S.grip/12;
+    for (const n of ['tool','jawL','jawR']) { const b=R.bodies[n]; b.position.set(S.x,S.y,zc); b.rotation.z=S.yaw*rad; }
+    R.bodies.jawL.children.forEach(m=>m.position.x=-S.grip); R.bodies.jawR.children.forEach(m=>m.position.x=S.grip);
+    const rows=R.jointRows(s,S), lim=rows.some(r=>r[3]), q4=wrap(S.yaw-s.wristRef*deg);
+    const inWS=(S.x>=A.ws_x[0]&&S.x<=A.ws_x[1]&&S.y>=A.ws_y[0]&&S.y<=A.ws_y[1])||(A.tray&&S.x>=A.tray[0]&&S.x<=A.tray[1]&&S.y>=A.tray[2]&&S.y<=A.tray[3]);
+    status = lim?'<span class="bad">관절 범위 밖 / 간섭</span>' : s.cond>=3?'<span class="warn">특이점 근처 (조건수 ≥ 3)</span>' : inWS?'<span class="ok">정상 (권장 작업영역 안)</span>':'<span class="warn">권장 작업영역 밖</span>';
+    const res=s.smax*(1.8/16)*rad;
+    ui('joints').innerHTML='<tr><th>관절</th><th>명령</th><th>범위</th></tr>'+rows.map(r=>`<tr><td>${r[0]}</td><td class="${r[3]?'bad':''}">${r[1]}</td><td>${r[2]}</td></tr>`).join('')+
+      `<tr><td>J3 Z (리드 8 mm)</td><td>${S.z.toFixed(0)} mm</td><td>${(S.z/8).toFixed(2)} 회전</td></tr>`+
+      `<tr><td>J4 손목 q4 (보상 후)</td><td>${q4.toFixed(1)}°</td><td>±180°</td></tr>`+
+      `<tr><td>조건수</td><td class="${s.cond>=3?'warn':''}">${s.cond.toFixed(2)}</td><td>3 미만 권장</td></tr>`+
+      `<tr><td>XY 명령 분해능 (1/16)</td><td>${res.toFixed(2)} mm</td><td>최악 방향</td></tr>`;
+    const t=R.torque(s,S.pay/1000,S.acc), avail=S.tq/2, worst=Math.max(...t.map(r=>r[1]));
+    ui('torque').innerHTML=t.map(([n,v])=>{ const r=v/avail, cls=r<=1?'ok':r<=2?'warn':'bad';
+      return `<div class="row"><label>${n}</label><div class="bar" style="flex:1"><div style="width:${Math.min(r,1)*100}%;background:var(--${cls})"></div></div><span class="v ${cls}">${v.toFixed(3)}</span></div>`; }).join('')+
+      `<div class="note">허용 = 모터 토크/2 = ${avail.toFixed(3)} Nm · 이 자세 최대 가속 약 <b>${(S.acc*avail/worst).toFixed(2)} m/s²</b> · 준정적 모델(속도 항, 스테퍼 토크 저하, 마찰 제외). 모터 토크 0.2 Nm은 실측 전 가정값.</div>`;
+  }
+  const tipZ = zc + R.tipZ;
+  const where = S.y > R.M.common.base_y[1] ? `<span class="ok">베이스판 앞 +${(S.y-R.M.common.base_y[1]).toFixed(0)} mm</span>` : (onPlate(S.x,S.y,R.M)?'바닥판 위':'책상 위');
+  ui('hud').innerHTML=`<b>${R.title}</b> · 끝단 X ${S.x.toFixed(0)} Y ${S.y.toFixed(0)} · ${where}<br>집게 끝 높이: 책상 +${(tipZ-DESK_Z).toFixed(0)} mm (바닥판 위 +${(tipZ+C0.base_t).toFixed(0)} mm)<br>상태: ${status}${R===RF?'<br>집게 내폭 '+(5+2*S.grip).toFixed(1)+' mm · '+(objState==='held'?'파지 중':'기구학 데모'):''}${demo?`<br>데모: ${demo.label}`:''}`;
+  if (objState==='held') { obj.position.set(S.x,S.y,R===RF?DESK_Z+30+S.z:tipZ+20); obj.rotation.z=S.yaw*rad; }
+  if (s && trail.visible) { const i=(trailN%trailMax)*3; trailPos[i]=S.x; trailPos[i+1]=S.y; trailPos[i+2]=tipZ; trailN++; trailGeo.setDrawRange(0,Math.min(trailN,trailMax)); trailGeo.attributes.position.needsUpdate=true; }
+}
+
+// ---------- 탭 ----------
+
+/* Purchase destinations are kept separate from dimensions and quantities.
+   Product-family and quotation links require selecting/verifying the exact option. */
+const PURCHASE_LINKS={
+  "B6001ZZ": [
+    [
+      "https://www.devicemart.co.kr/goods/view?no=1273583",
+      "디바이스마트 · 동규격"
+    ]
+  ],
+  "C-WSSA20-10-2": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110302677010/?CategorySpec=00000162647%3A%3Ab",
+      "미스미 · 치수 선택"
+    ]
+  ],
+  "CB3-30": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110100141750/?HissuCode=CB3-30",
+      "미스미 · CB3-30"
+    ]
+  ],
+  "HNT3-ST3W-M3": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/221000544514/?HissuCode=HNT3-ST3W-M3",
+      "미스미 · M3 3종"
+    ]
+  ],
+  "CB5-40": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110100141750/?HissuCode=CB5-40",
+      "미스미 · CB5-40"
+    ]
+  ],
+  "CB5-60": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110100141750/?HissuCode=CB5-60",
+      "미스미 · CB5-60 선택"
+    ]
+  ],
+  "CB5-80": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110100141750/?HissuCode=CB5-80",
+      "미스미 · CB5-80"
+    ]
+  ],
+  "00103-0306": [
+    [
+      "https://www.eshopshemeks.com/shop/shopbrand.html?mcode=014&scode=003&type=M&xcode=023",
+      "쉬멕스 · 길이 선택"
+    ]
+  ],
+  "00103-0310": [
+    [
+      "https://www.eshopshemeks.com/shop/shopbrand.html?mcode=014&scode=003&type=M&xcode=023",
+      "쉬멕스 · 길이 선택"
+    ]
+  ],
+  "00103-0320": [
+    [
+      "https://www.eshopshemeks.com/shop/shopbrand.html?mcode=014&scode=003&type=M&xcode=023",
+      "쉬멕스 · 길이 선택"
+    ]
+  ],
+  "00103-0410": [
+    [
+      "https://www.eshopshemeks.com/shop/shopbrand.html?mcode=014&scode=004&type=M&xcode=023",
+      "쉬멕스 · 길이 선택"
+    ]
+  ],
+  "00103-0520": [
+    [
+      "https://www.eshopshemeks.com/shop/shopbrand.html?mcode=014&scode=005&type=M&xcode=023",
+      "쉬멕스 · 길이 선택"
+    ]
+  ],
+  "00103-0530": [
+    [
+      "https://www.eshopshemeks.com/shop/shopbrand.html?mcode=014&scode=005&type=M&xcode=023",
+      "쉬멕스 · 길이 선택"
+    ]
+  ],
+  "01411-0300": [
+    [
+      "https://www.eshopshemeks.com/shop/shopdetail.html?branduid=11694978",
+      "쉬멕스 · 호칭 선택"
+    ]
+  ],
+  "01411-0400": [
+    [
+      "https://www.eshopshemeks.com/shop/shopdetail.html?branduid=11694978",
+      "쉬멕스 · 호칭 선택"
+    ]
+  ],
+  "01411-0500": [
+    [
+      "https://www.eshopshemeks.com/shop/shopdetail.html?branduid=11694978",
+      "쉬멕스 · 호칭 선택"
+    ]
+  ],
+  "00918-0500": [
+    [
+      "https://www.eshopshemeks.com/shop/shopdetail.html?branduid=11694964",
+      "쉬멕스 · M5 선택"
+    ]
+  ],
+  "20011-0520": [
+    [
+      "https://www.11st.co.kr/products/4015888420",
+      "11번가 · 20시리즈 M5"
+    ]
+  ],
+  "XL4015": [
+    [
+      "https://www.devicemart.co.kr/goods/view?no=15960597",
+      "디바이스마트 · XL4015"
+    ]
+  ],
+  "Ø22 1b(NC)": [
+    [
+      "https://www.devicemart.co.kr/goods/view?no=15008381",
+      "디바이스마트 · 후보/정격 확인"
+    ]
+  ],
+  "1kΩ": [
+    [
+      "https://www.devicemart.co.kr/goods/view?no=876",
+      "디바이스마트 · 1kΩ"
+    ],
+    [
+      "https://www.devicemart.co.kr/goods/view?no=12856",
+      "수축튜브"
+    ]
+  ],
+  "PETG 1.75 mm": [
+    [
+      "https://www.printboard.co.kr/goods/goods_view.php?goodsNo=1000000015",
+      "프린트보드 · PETG 1kg"
+    ]
+  ],
+  "CLBUS12-16-7": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110302644450/?HissuCode=CLBUS12-16-7",
+      "한국미스미 · CLBUS12-16-7"
+    ]
+  ],
+  "CLBUS5-8-18": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110302644450/?HissuCode=CLBUS5-8-18",
+      "한국미스미 · CLBUS5-8-18"
+    ]
+  ],
+  "CLBUS5-8-8": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110302644450/?HissuCode=CLBUS5-8-8",
+      "한국미스미 · CLBUS5-8-8"
+    ]
+  ],
+  "CLBUS5-8-3": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110302644450/?HissuCode=CLBUS5-8-3",
+      "한국미스미 · CLBUS5-8-3"
+    ]
+  ],
+  "CLBUS5-8-24": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110302644450/?HissuCode=CLBUS5-8-24",
+      "한국미스미 · CLBUS5-8-24"
+    ]
+  ],
+  "CLBUS5-8-2": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110302644450/?HissuCode=CLBUS5-8-2",
+      "한국미스미 · CLBUS5-8-2"
+    ]
+  ],
+  "WSSS6-3-1": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110302677010/?HissuCode=WSSS6-3-1",
+      "한국미스미 · WSSS6-3-1"
+    ]
+  ],
+  "CB3-12": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110100141750/?HissuCode=CB3-12",
+      "한국미스미 · CB3-12"
+    ]
+  ]
+};
+const modelPurchaseCodes={"ID12.1 OD16 L7": "CLBUS12-16-7", "ID5.1 OD8 L18": "CLBUS5-8-18", "ID5.1 OD8 L8": "CLBUS5-8-8", "ID5.1 OD8 L3": "CLBUS5-8-3", "ID5.1 OD8 L24": "CLBUS5-8-24", "ID5.1 OD8 L2": "CLBUS5-8-2", "ID3.2 OD6 L1": "WSSS6-3-1"};
+const purchaseNotes={"CLBUS12-16-7":"Ø12축 · D16 · L7 mm · SUS304 · L 공차 −0.1~0 mm · 구동축 좌우 각 1개. 내륜 간격 및 축 끝 여유 확인","CLBUS5-8-18":"Ø5축 · D8 · L18 mm · SUS304 · L 공차 −0.1~0 mm · 양쪽 각 1개. Ø8.5 통과홀과 내륜 간격 확인","CLBUS5-8-8":"Ø5축 · D8 · L8 mm · SUS304 · L 공차 −0.1~0 mm · Ø8.5 통과홀과 내륜 간격 확인","CLBUS5-8-3":"Ø5축 · D8 · L3 mm · SUS304 · L 공차 −0.1~0 mm · 각 1개. 링크 사이 간격과 실드 간섭 확인","CLBUS5-8-24":"Ø5축 · D8 · L24 mm · SUS304 · L 공차 −0.1~0 mm · 우측 M5×80. 링크 사이 간격과 실드 간섭 확인","CLBUS5-8-2":"Ø5축 · D8 · L2 mm · SUS304 · L 공차 −0.1~0 mm · 팔꿈치 너트 아래 2곳과 손목 M5×40 머리 아래 1곳. 내륜만 지지","WSSS6-3-1":"M3 · D6 · V3 · T1 mm · SUS304 상당 · M3×20 머리 아래 1개씩. 볼트 통과와 나사 끝 돌출 확인","CB5-40":"관절축 시제용. 나사산이 내륜에 걸리는지 확인. 유격이나 걸림이 있으면 구동 보류","CB5-60":"관절축 시제용. 나사산이 내륜에 걸리는지 확인. 유격이나 걸림이 있으면 구동 보류","CB5-80":"관절축 시제용. 나사산이 내륜에 걸리는지 확인. 유격이나 걸림이 있으면 구동 보류","00103-0310":"허브 캡 6곳과 브리지판 4곳은 21번 M3×12 사용","01411-0500":"맞변 8, 높이 4 mm 기준. 베이스 6 + 컬럼 발 4 + 손목 1. 스프링너트 및 나일론너트 별도","CB3-12":"근위 링크 캡 각 3개 + 브리지판 4개. 나사 피치 0.5 mm"};
+function purchaseDestinations(code='',name='',spec=''){
+ const c=String(code), n=String(name), s=String(spec), t=[c,n,s].join(' ');
+ // Longer / explicit part numbers take precedence over name-only matches.
+ if(PURCHASE_LINKS[c])return PURCHASE_LINKS[c];
+ // Use the plain model dimension as a fallback key.
+ for(const [key,code] of Object.entries(modelPurchaseCodes)){
+  if(c===key||n.endsWith(key)||s===key)return PURCHASE_LINKS[code];
+ }
+ // A fastening row may mention what it mounts (e.g. a buck converter).
+ // Resolve the fastener itself before matching the attached object.
+ if(n.startsWith('체결 너트 M5') && n.includes('스프링너트'))return PURCHASE_LINKS['20011-0520'];
+ if(n.startsWith('체결 너트 M5') && !n.includes('나일론'))return PURCHASE_LINKS['01411-0500'];
+ const fast=n.match(/^체결 M([345])\s*[x×]\s*(\d+)\b/i);
+ if(fast){
+  const k='00103-0'+fast[1]+fast[2].padStart(2,'0'), cb='CB'+fast[1]+'-'+fast[2];
+  const links=[...(PURCHASE_LINKS[k]||PURCHASE_LINKS[cb]||[])];
+  if(/\+\s*너트/.test(n)){
+   const nut=/스프링너트/.test(n)?'20011-0520':/V휠/.test(n)&&fast[1]==='5'?'00918-0500':/그리퍼 허브 클램프/.test(n)&&fast[1]==='3'?'HNT3-ST3W-M3':'01411-0'+fast[1]+'00';
+   links.push(...(PURCHASE_LINKS[nut]||[]));
+  }
+  if(links.length)return links;
+ }
+ const exact=Object.keys(PURCHASE_LINKS).filter(k=>!/^(PETG|1k)/.test(k)&&(k.startsWith('ID')?t.includes(k+' ')||t.endsWith(k):t.includes(k)));
+ if(exact.length)return exact.flatMap(k=>PURCHASE_LINKS[k]);
+ const byName=[
+  [/6001ZZ|6001.*베어링|깊은홈 볼베어링/, 'B6001ZZ'],
+  [/평와셔 M10|평와셔.*Ø10|평와셔.*M10/, 'C-WSSA20-10-2'],
+  [/3종.*얇은|3종\(얇은\)|얇은.*너트/, 'HNT3-ST3W-M3'],
+  [/M5.*(나일론|나이론)|(?:나일론|나이론).*M5/, '00918-0500'],
+  [/스프링너트|스프링 너트/, '20011-0520'],
+  [/강압 모듈|강압.*5A|XL4015/, 'XL4015'],
+  [/비상정지/, 'Ø22 1b(NC)'],
+  [/풀업 저항|수축튜브/, '1kΩ'],
+  [/필라멘트.*PETG|PETG.*필라멘트/, 'PETG 1.75 mm']
+ ];
+ for(const [re,k] of byName)if(re.test(t))return PURCHASE_LINKS[k];
+ // Model names may abbreviate purchased bolts; do not substitute unlisted lengths.
+ const size=t.match(/M([345])\s*[x×]\s*(\d+)\b/i);
+ if(size){
+  const m='00103-0'+size[1]+size[2].padStart(2,'0');
+  const cbCode='CB'+size[1]+'-'+size[2];
+  if(PURCHASE_LINKS[m])return PURCHASE_LINKS[m];
+  if(PURCHASE_LINKS[cbCode])return PURCHASE_LINKS[cbCode];
+ }
+ if(/육각너트|육각 너트|체결.*너트/.test(t)){
+  const m=t.match(/M([345])\b/i);
+  if(m)return PURCHASE_LINKS['01411-0'+m[1]+'00'];
+ }
+ return [];
+}
+function buyLinksHTML(code,name,spec){
+ const links=purchaseDestinations(code,name,spec);
+ return links.map(([url,label])=>'<a class="buyLink" href="'+url.replace(/&/g,'&amp;')+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>').join(' ');
+}
+function bomHTML(M){ const agg={}, codes={};
+  for (const parts of Object.values(M.bodies)) for (const p of parts){ const k=p.tag+'|'+p.name; agg[k]=(agg[k]||0)+1; if(p.misumi)codes[k]=p.misumi; }
+  const col={ '회사재고':'#e8892b','Kobra':'#3b7dd8','구매':'#d64545','제작':'#98a2b3' };
+  return '<table class="bom">'+Object.entries(agg).sort().map(([k,n])=>{ const [t,nm]=k.split('|'); return `<tr data-name="${nm.replace(/"/g,'&quot;')}"><td><span class="tag" style="background:${col[t]}">${t}</span></td><td>${nm}${n>1?' ×'+n:''}${t==='구매'?`<span class="buyLinks">${buyLinksHTML(codes[k]||'',nm,'') || '<a class="buyLink" href="#buy">구매 목록 확인</a>'}</span>`:''}</td></tr>`; }).join('')+'</table>'; }
+function buyHTML(M){
+ if(M===RF.M){const items=[["깊은홈 볼베어링 12×28×8 양측 금속실드","B6001ZZ","4개"],["금속 평와셔 Ø10/Ø20×2t","C-WSSA20-10-2","2개"],["렌치볼트 M3×30","CB3-30","4개"],["M3 3종 얇은 너트 높이 1.8 mm","HNT3-ST3W-M3","1개"],["M5×40 관절 핀 렌치볼트","CB5-40","1개"],["M5×60 관절 핀 렌치볼트","CB5-60","1개"],["M5×80 관절 핀 렌치볼트","CB5-80","1개"],["M3×6 렌치볼트","00103-0306","10개"],["M3×10 렌치볼트","00103-0310","40개"],["M3×20 렌치볼트","00103-0320","17개"],["M4×10 렌치볼트","00103-0410","12개"],["M5×20 렌치볼트","00103-0520","12개"],["M5×30 렌치볼트","00103-0530","8개"],["M3 일반 육각너트","01411-0300","4개"],["M4 일반 육각너트","01411-0400","6개"],["M5 일반 육각너트","01411-0500","11개"],["M5 나일론너트","00918-0500","6개"],["20프레임 M5 스프링너트","20011-0520","4개"],["DC-DC 강압 24V→6.8V 5A 모듈","XL4015","1개"],["비상정지 버섯형 래칭 스위치","Ø22 1b(NC)","1개"],["M3×12 렌치볼트","CB3-12","10개"],["풀업 저항 + 수축튜브","1kΩ","1세트"],["필라멘트 1kg 스풀","PETG 1.75 mm","슬라이서 산출량에 따름"],["6001ZZ 구동축 내륜 스페이서","CLBUS12-16-7","2개"],["625ZZ 팔꿈치 내륜 스페이서","CLBUS5-8-18","2개"],["625ZZ 손목 내륜 스페이서","CLBUS5-8-8","1개"],["좌측 팔꿈치·손목 외부 스페이서","CLBUS5-8-3","2개"],["우측 팔꿈치 외부 스페이서","CLBUS5-8-24","1개"],["625ZZ 내륜 받침 스페이서","CLBUS5-8-2","3개"],["손목 상판 M3 평와셔","WSSS6-3-1","4개"]];
+ return '<table class="bom"><tr><th>항목 · 규격 · 구매 링크</th><th>수량</th></tr>'+items.map(([n,c,q],i)=>'<tr><td>'+(i+1)+'. '+n+'<br><small>'+c+(purchaseNotes[c]?'<br>'+purchaseNotes[c]:'')+'</small><span class="buyLinks">'+buyLinksHTML(c,n,'')+'</span></td><td>'+q+'</td></tr>').join('')+'</table><div class="note">필요 수량 기준이며 판매 포장 수량은 별도입니다. 동규격·옵션·검색 링크는 실제 치수, 재질, 정격, 재고를 확인 후 주문하세요. 24~30번은 미스미 형번 기준입니다. 625ZZ용 스페이서 외경은 Ø8입니다. 출력물 Ø8.5 통과홀, 실드 간섭 및 조임 후 회전저항을 확인하세요. 형번이 표시되지 않으면 한국미스미에서 해당 형번을 검색하세요. 비상정지 후보는 DC 24V 차단전류·부하 종류·돌입전류 정격을 검증하기 전 주전원 직접 차단용으로 사용하지 마세요. 상세 조립 정보는 출력 ZIP에 있습니다.</div>'}
+ const P=M.purchase||[]; if(!P.length) return '';
+  const cnt={}; for (const parts of Object.values(M.bodies)) for (const p of parts) if(p.tag==='구매') cnt[p.name]=(cnt[p.name]||0)+1;
+  let tot=0; const rows=P.map(q=>{ const n=q.qty ?? Object.entries(cnt).filter(([k])=>k.includes(q.item)).reduce((a,[,v])=>a+v,0); tot+=n*q.price;
+    return `<tr><td>${q.item}<br><span class="note">${q.spec}</span></td><td><b>${q.code}</b><br><span class="note">${q.maker}</span><span class="buyLinks">${buyLinksHTML(q.code,q.item,q.spec) || '<span class="note">아래 포장별 구매 항목 참조</span>'}</span></td><td style="text-align:right">${n}</td><td style="text-align:right">${(n*q.price).toLocaleString()}</td></tr>`; }).join('');
+  return `<table class="bom"><tr><th>품목</th><th>형번 · 구매처</th><th>수량</th><th>원</th></tr>${rows}<tr><td colspan="3"><b>합계 (추정)</b></td><td style="text-align:right"><b>${tot.toLocaleString()}</b></td></tr></table><div class="note">동규격·옵션·검색 링크는 치수, 정격 및 실제 재고를 확인 후 주문하세요. 비상정지는 DC 차단정격 검증 전 주전원에 직접 연결하지 마세요. 엑셀 BOM: bom/SCARA_V5_BOM.xlsx</div>`; }
+function kobraHTML(M){ const K=M.kobra||[]; if(!K.length) return ''; let last='';
+  const rows=K.map(k=>{ const h = k.area!==last ? `<tr><td colspan="3" style="background:#3b7dd822"><b>${k.area}</b></td></tr>` : ''; last=k.area;
+    return h+`<tr><td>${k.part}<br><span class="note">${k.use}${k.note?' · '+k.note:''}</span></td><td style="text-align:right">${k.need}</td><td style="text-align:right">${k.have}</td></tr>`; }).join('');
+  return `<table class="bom"><tr><th>부품 · 쓰는 곳 · 요령</th><th>필요</th><th>보유 (2대)</th></tr>${rows}</table><div class="note"><b>분해 안 해도 되는 것:</b> ${M.kobraSkip}</div>`; }
+let cmpDiv=null;
+function setRobot(key){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on', t.dataset.r===key));
+  ui('panel').style.display = key==='compare' ? 'none' : '';
+  if (key==='compare') { showCompare(); return; }
+  if (cmpDiv) cmpDiv.style.display='none';
+  resize();
+  stopDemo(); R=ROB[key]; ui('release').hidden=R!==RF;obj.scale.set(...(R===RF?[2/3,2/3,2]:[1,1,1])); for(const [id,lo,hi] of [['sx',-150,150],['sy',120,280]]){ui(id).min=R===RF?lo:(id==='sx'?-260:-80);ui(id).max=R===RF?hi:(id==='sx'?260:360)}
+  for (const r of Object.values(ROB)) r.root.visible=(r===R);
+  ui('title').textContent=R.title; ui('subtitle').textContent=R.sub; ui('massnote').textContent=R.massNote; ui('bom').innerHTML=bomHTML(R.M); ui('buy').innerHTML=buyHTML(R.M); ui('kobra').innerHTML=kobraHTML(R.M);
+  ui('bom').querySelectorAll('tr').forEach(tr=>tr.onclick=e=>{if(!e.target.closest('a'))selectByName(tr.dataset.name);}); clearSel(); setSectionDefaults();
+  Object.assign(S,{ x:R.home.x, y:R.home.y, z:50, yaw:0, grip:10 }); objState='table'; obj.position.set(R.pick.x,R.pick.y,objZ(R.pick.x,R.pick.y)); obj.rotation.z=0;
+  trailN=0; trailGeo.setDrawRange(0,0); sync(); refresh();
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>setRobot(t.dataset.r));
+function stat(Rb){ let n=0,g=0,amin=1e9; const A=Rb.M.arm;
+  for (let x=A.ws_x[0]; x<=A.ws_x[1]; x+=10) for (let y=A.ws_y[0]; y<=A.ws_y[1]; y+=10){ const s=Rb.solve(x,y); n++; if(!s||Rb.limitBad(s)) continue; g++;
+    const t=Rb.torque(s,0.2,1.0); amin=Math.min(amin, 0.1/Math.max(...t.map(r=>r[1]))); }
+  return { cov:g/n, amin }; }
+function showCompare(){
+  if (!cmpDiv) { cmpDiv=document.createElement('div'); cmpDiv.id='cmpDiv'; cmpDiv.style.cssText='position:absolute;inset:0;overflow:auto;padding:24px;z-index:5';
+    const sf=stat(RF), ss=stat(RS);
+    const cnt=(M,tag)=>Object.values(M.bodies).flat().filter(p=>p.tag===tag).length;
+    const F=RF.M, Sm=RS.M;
+    cmpDiv.innerHTML=`<h1 style="font-size:18px">5절 링크 vs 직렬 SCARA (5절 V5.8 · 직렬 기존형)</h1>
+    <table id="cmp" style="max-width:960px"><tr><th>항목</th><th>① 5절 링크</th><th>② 직렬</th></tr>
+    <tr><td>링크 길이</td><td>d ${F.arm.d}, L1 ${F.arm.L1}, L2 ${F.arm.L2} mm</td><td>L1 ${Sm.arm.L1}, L2 ${Sm.arm.L2} mm</td></tr>
+    <tr><td>권장 작업영역</td><td>${F.arm.ws_x[1]-F.arm.ws_x[0]} × ${F.arm.ws_y[1]-F.arm.ws_y[0]} mm</td><td>${Sm.arm.ws_x[1]-Sm.arm.ws_x[0]} × ${Sm.arm.ws_y[1]-Sm.arm.ws_y[0]} mm</td></tr>
+    <tr><td>설치</td><td colspan="2">책상 위 단독형 (AMR 탑재는 나중에 검토). 베이스판 아래 Kobra 베드 알루판 430 × 430 = 바닥판 겸 밸러스트, 뒤에 Kobra PSU 24V. 넘어지려면 팔 가속 10 m/s² 이상 필요 (계산)</td></tr>
+    <tr><td>내려놓는 자리</td><td>로봇 앞쪽 작업영역 안</td><td>앞쪽 작업영역 + 오른쪽 옆 바닥판 위 ${Sm.arm.tray[1]-Sm.arm.tray[0]} × ${Sm.arm.tray[3]-Sm.arm.tray[2]} mm 자리</td></tr>
+    <tr><td>집는 높이 (책상 기준)</td><td colspan="2">집게 끝 약 ${C0.tip_min-C0.desk_z} ~ ${C0.tip_min-C0.desk_z+C0.z_stroke} mm (Z 스트로크 ${C0.z_stroke} mm). 책상 위 높이 ${C0.tip_min-C0.desk_z} mm 이상 물건</td></tr>
+    <tr><td>권장 작업영역 안 도달 비율 (관절 범위 기준)</td><td>${(sf.cov*100).toFixed(0)}%</td><td>${(ss.cov*100).toFixed(0)}%</td></tr>
+    <tr><td>작업영역 최악 자세의 최대 가속<br><span class="note">페이로드 200 g, 모터 0.2 Nm 가정, 마진 2배</span></td><td><b>${sf.amin.toFixed(2)} m/s²</b></td><td><b>${ss.amin.toFixed(2)} m/s²</b></td></tr>
+    <tr><td>Z 캐리지 범위 (스트로크 100)</td><td>${F.info.zc_min} ~ ${F.info.zc_max} mm</td><td>${Sm.info.zc_min} ~ ${Sm.info.zc_max} mm</td></tr>
+    <tr><td>컬럼 높이 / 베이스판</td><td>${F.info.col_h} mm / ${F.common.base_x[1]-F.common.base_x[0]} × ${F.common.base_y[1]-F.common.base_y[0]} mm</td><td>${Sm.info.col_h} mm / ${Sm.common.base_x[1]-Sm.common.base_x[0]} × ${Sm.common.base_y[1]-Sm.common.base_y[0]} mm</td></tr>
+    <tr><td>구동 관절 베어링</td><td>6001ZZ × 4 (구매, BGHK 홀더에서 분해 불가) · 축 = 회사재고 숄더볼트 Ø12 · 팔꿈치·끝단 = M5 볼트 CB5 × 3 (구매) + 625ZZ × 6 (Kobra V휠에서 분해)</td><td>6001ZZ × 4 (구매, BGHK 홀더에서 분해 불가) · 축 = 회사재고 숄더볼트 Ø12, 프린트 허브에 압입</td></tr>
+    <tr><td>구매 비용</td><td>미스미 스페이서 견적 후 산정</td><td>기존형 참조</td></tr>
+    <tr><td>모델 부품 수 (재고 / Kobra / 구매 / 제작)</td><td>${cnt(F,'회사재고')} / ${cnt(F,'Kobra')} / ${cnt(F,'구매')} / ${cnt(F,'제작')}</td><td>${cnt(Sm,'회사재고')} / ${cnt(Sm,'Kobra')} / ${cnt(Sm,'구매')} / ${cnt(Sm,'제작')}</td></tr>
+    <tr><td>장점</td><td>움직이는 쪽에 XY 모터가 없어 가속 여유가 큼. 두 팔이 끝점을 함께 잡음</td><td>작업영역이 넓고 부품이 적음. 오른쪽 옆에 내려놓기 가능. 예산 5만 원 안</td></tr>
+    <tr><td>단점</td><td>작업영역이 로봇 앞쪽 직사각형으로 제한됨. 수동 핀 관절 3개 (M5 볼트 + 625ZZ, 핀 지름이 작아 유격 관리 필요). PETG 끝 처짐 약 0.8 mm (보수적 계산, 200 g)</td><td>팔꿈치 모터(약 0.48 kg)를 J1 모터가 계속 돌려야 해서 가속이 낮음. PETG 링크라 끝단 처짐 약 0.5 mm (200 g)</td></tr>
+    </table>
+    <div style="display:flex;gap:32px;max-width:960px;margin-top:18px"><div style="flex:1"><h2>① 5절 링크 부품 목록</h2>${bomHTML(F)}</div><div style="flex:1"><h2>② 직렬 부품 목록</h2>${bomHTML(Sm)}</div></div>
+    <p class="note">계산은 이 페이지의 준정적 모델과 가정 질량 기준입니다. 모터 토크를 실측하면 다시 봐야 합니다.</p>`;
+    ui('view').appendChild(cmpDiv); }
+  cmpDiv.style.display='block';
+}
+
+// ---------- 클릭 ----------
+const ray=new THREE.Raycaster(), ndc=new THREE.Vector2(); let downAt=null;
+renderer.domElement.addEventListener('pointerdown',e=>{ downAt=[e.clientX,e.clientY]; });
+renderer.domElement.addEventListener('pointerup',e=>{ if(!downAt||Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>4||e.button!==0) return;
+  const r=renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX-r.left)/r.width)*2-1,-((e.clientY-r.top)/r.height)*2+1); ray.setFromCamera(ndc,camera);
+  const ph = pickPart(); if (ph) { selectMesh(ph); return; }
+  const hit=ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0,0,1),C0.base_t),new THREE.Vector3());
+  if (hit && (R!==RF || (Math.abs(hit.x)<=150 && hit.y>=120 && hit.y<=280)) && R.solve(hit.x,hit.y)) { stopDemo(); S.x=Math.round(hit.x); S.y=Math.round(hit.y); sync(); refresh(); } });
+
+// ---------- 부품 선택 ----------
+const BODY_KO = { base:'베이스 / Z 컬럼 / 인클로저', carriage:'Z 캐리지', proxA:'근위 링크 A (왼쪽 모터)', proxB:'근위 링크 B (오른쪽 모터)', distL:'원위 링크 L (끝단 손목 포함)',
+  distR:'원위 링크 R', link1:'링크1 (어깨)', link2:'링크2 (팔꿈치 → 끝단)', tool:'손목 / 그리퍼', jawL:'그리퍼 집게 L', jawR:'그리퍼 집게 R' };
+const TAG_KO = { '회사재고':['#e8892b','회사재고 사용'], 'Kobra':['#3b7dd8','Kobra 2 Max 분해 재사용'], '구매':['#d64545','구매 / 외주 가공'], '제작':['#98a2b3','직접 제작 (3D프린트 / 가공)'] };
+let sel = [], selBoxes = [];
+function clearSel(){ for (const m of sel) m.material.emissive.setHex(0x000000); sel=[]; selBoxes.forEach(b=>scene.remove(b)); selBoxes=[]; ui('pinfo').style.display='none';
+  ui('bom').querySelectorAll('tr.sel').forEach(t=>t.classList.remove('sel')); }
+function visibleChain(o){ for (; o; o=o.parent) if (!o.visible) return false; return true; }
+function pickPart(){
+  const hits = ray.intersectObjects(R.meshes, false);
+  for (const h of hits) { if (!visibleChain(h.object)) continue; if (secOn && secPlane.distanceToPoint(h.point) < 0) continue;
+    if (h.object.material.transparent && h.object.material.opacity < 0.5) continue; return h.object; }
+  return null; }
+function selectMesh(m){ selectByName(m.userData.part.name, m); }
+function selectByName(name, clicked){
+  clearSel(); sel = R.meshes.filter(m=>m.userData.part.name===name); if (!sel.length) return;
+  for (const m of sel) { m.material.emissive.setHex(0x2f6fdb); m.material.emissiveIntensity = 0.55; const b=new THREE.BoxHelper(m, 0x2f6fdb); scene.add(b); selBoxes.push(b); }
+  const m = clicked || sel[0], p = m.userData.part, bb = p.bbox, [tc,tt] = TAG_KO[p.tag]||['#98a2b3',p.tag];
+  const dims = [bb[3]-bb[0], bb[4]-bb[1], bb[5]-bb[2]].map(v=>v.toFixed(1)).join(' × ');
+  const bodies = [...new Set(sel.map(x=>BODY_KO[x.userData.body]||x.userData.body))].join(', ');
+  ui('pinfo').innerHTML = `<span class="x" id="pinfoX">✕</span><h3>${p.name}</h3><table>
+    <tr><td>출처</td><td><span class="tag" style="background:${tc}">${p.tag}</span> ${tt}</td></tr>
+    <tr><td>소속</td><td>${bodies}</td></tr>
+    <tr><td>수량</td><td>이 로봇에 ${sel.length}개 (모델 기준)</td></tr>
+    <tr><td>외형 크기</td><td>${dims} mm (부품 좌표 X × Y × Z)</td></tr>
+    ${p.note?`<tr><td>비고</td><td>${p.note}</td></tr>`:''}
+    ${p.misumi?`<tr><td>구매 형번</td><td><b>${p.misumi}</b></td></tr>`:''}
+    ${p.tag==='구매'?`<tr><td>구매 링크</td><td>${buyLinksHTML(p.misumi||'',p.name,p.note||'')||'<a class="buyLink" href="#buy">구매 목록 확인</a>'}</td></tr>`:''}
+    <tr><td>모델 파일</td><td>${p.file}</td></tr></table>
+    <div class="row" style="margin-top:6px"><button id="pIso">이 부품만 보기</button><button id="pHide">숨기기</button><button id="pAll">모두 보이기</button></div>`;
+  ui('pinfo').style.display='block';
+  ui('pinfoX').onclick=clearSel;
+  ui('pIso').onclick=()=>{ for (const x of R.meshes) x.visible = sel.includes(x); };
+  ui('pHide').onclick=()=>{ for (const x of sel) x.visible=false; };
+  ui('pAll').onclick=showAll;
+  ui('bom').querySelectorAll('tr').forEach(t=>t.classList.toggle('sel', t.dataset.name===name));
+}
+function showAll(){ for (const r of Object.values(ROB)) for (const x of r.meshes) x.visible = !(x.userData.part.name.includes('인클로저') && !ui('cEnc').checked) && !(x.userData.part.name.startsWith('체결') && !ui('cBolt').checked); }
+addEventListener('keydown', e=>{ if (e.key==='Escape') { clearSel(); showAll(); } });
+
+// ---------- 단면 ----------
+const secPlane = new THREE.Plane(new THREE.Vector3(-1,0,0), 0); let secOn=false, secFlip=false;
+const secFrame = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color:0xd1242f })); secFrame.visible=false; scene.add(secFrame);
+const SEC_RANGE = { x:[-300,300], y:[-320,420], z:[-20,420] };
+function updateSection(){
+  const ax = ui('secAxis').value, v = parseFloat(ui('secPos').value); ui('vsec').textContent = v.toFixed(0);
+  const n = new THREE.Vector3(ax==='x'?-1:0, ax==='y'?-1:0, ax==='z'?-1:0); if (secFlip) n.negate();
+  secPlane.normal.copy(n); secPlane.constant = secFlip ? -v : v;
+  const planes = secOn ? [secPlane] : [];
+  for (const m of clipMats) { m.clippingPlanes = planes; m.needsUpdate = true; }
+  for (const c of caps) c.visible = secOn;
+  const [a0,a1] = ax==='x'?SEC_RANGE.y:SEC_RANGE.x, [b0,b1] = ax==='z'?SEC_RANGE.y:SEC_RANGE.z;
+  const P = (a,b)=> ax==='x'?new THREE.Vector3(v,a,b): ax==='y'?new THREE.Vector3(a,v,b): new THREE.Vector3(a,b,v);
+  secFrame.geometry.setFromPoints([P(a0,b0),P(a1,b0),P(a1,b1),P(a0,b1)]); secFrame.visible = secOn;
+}
+function setSecRange(){ const ax=ui('secAxis').value, [lo,hi]=SEC_RANGE[ax], el=ui('secPos'); el.min=lo; el.max=hi; }
+function sectionAt(ax, v){ ui('secAxis').value=ax; setSecRange(); ui('secPos').value=v; if (!secOn){ secOn=true; ui('cSec').checked=true; } updateSection(); }
+function setSectionDefaults(){ setSecRange(); updateSection(); }
+ui('cSec').onchange=e=>{ secOn=e.target.checked; updateSection(); };
+ui('secAxis').onchange=()=>{ setSecRange(); const el=ui('secPos'); el.value=(+el.min + +el.max)/2|0; if (ui('secAxis').value==='x') el.value=0; updateSection(); };
+ui('secPos').oninput=updateSection;
+ui('btnFlip').onclick=()=>{ secFlip=!secFlip; updateSection(); };
+ui('secJ1').onclick=()=>sectionAt('x', R===RF ? -R.M.arm.d/2 : 0);
+ui('secJ2').onclick=()=>{ if (R===RF) sectionAt('x', R.M.arm.d/2); else { const s=R.solve(S.x,S.y); sectionAt('x', s?Math.round(s.E[0]):0); } };
+ui('secCol').onclick=()=>sectionAt('y', R.M.common.col_y);
+ui('secTip').onclick=()=>sectionAt('x', Math.round(S.x));
+ui('secPos').value=0; ui('vsec').textContent='0';
+function viewSection(){ const n=secPlane.normal, t=controls.target.clone(), D=camera.position.distanceTo(t);
+  const ax=ui('secAxis').value, v=parseFloat(ui('secPos').value);
+  if (ax==='x') t.x=v; else if (ax==='y') t.y=v; else t.z=v;
+  const dir = n.clone().negate(); if (ax!=='z') dir.z += 0.18; dir.normalize();
+  camera.position.copy(t).addScaledVector(dir, Math.min(D, 900)); controls.target.copy(t); controls.update(); }
+ui('secView').onclick=viewSection;
+
+// ---------- 다크모드 ----------
+function setDark(on){ document.body.classList.toggle('dark', on); scene.background = new THREE.Color(on?0x0d1117:0xf6f7f9); makeGround(on);
+  ui('btnDark').textContent = on ? '☀️ 라이트모드' : '🌙 다크모드'; try { localStorage.setItem('scaraDark', on?'1':'0'); } catch(e){} }
+ui('btnDark').onclick=()=>setDark(!document.body.classList.contains('dark'));
+
+// ---------- 데모 ----------
+function profT(d,v,a){ if(d<=0) return 0; const ta=v/a; return d<v*ta?2*Math.sqrt(d/a):d/v+ta; }
+function profP(t,d,v,a){ const ta=v/a; if(d<v*ta){ const tp=Math.sqrt(d/a); return t<tp?0.5*a*t*t:d-0.5*a*(2*tp-t)**2; } const T=d/v+ta;
+  if(t<ta) return 0.5*a*t*t; if(t<T-ta) return 0.5*a*ta*ta+v*(t-ta); return d-0.5*a*(T-t)**2; }
+function startDemo(){ objState='table'; obj.position.set(R.pick.x,R.pick.y,objZ(R.pick.x,R.pick.y)); obj.rotation.z=0;
+  const up=60, dn=0, h={x:R.home.x,y:R.home.y,z:up,yaw:0,grip:11}, pk=R.pick, pl=R.place;
+  const W=[[{...h},'홈으로'],[{x:pk.x,y:pk.y,z:up,yaw:0,grip:11},'집을 위치 위로'],[{x:pk.x,y:pk.y,z:dn,yaw:0,grip:11},'내려가기 (Z)'],
+    [{x:pk.x,y:pk.y,z:dn,yaw:0,grip:R===RF?7.5:6},'집기 (35kg 서보)','grab'],[{x:pk.x,y:pk.y,z:up,yaw:0,grip:R===RF?7.5:6},'들어올리기'],
+    [{x:pl.x,y:pl.y,z:up,yaw:45,grip:R===RF?7.5:6},'이동 + 손목 45°'],[{x:pl.x,y:pl.y,z:dn,yaw:45,grip:R===RF?7.5:6},'내려놓기'],
+    [{x:pl.x,y:pl.y,z:dn,yaw:45,grip:11},'놓기','release'],[{x:pl.x,y:pl.y,z:up,yaw:45,grip:11},'올라가기'],[{...h},'홈 복귀','reset']];
+  demo={ W:W.map(([to,label,action])=>({to,label,action})), i:-1, t:0, label:'' }; next(); ui('btnDemo').disabled=true; }
+function next(){ demo.i++; if(demo.i>=demo.W.length){ stopDemo(); return; } const g=demo.W[demo.i]; g.from={x:S.x,y:S.y,z:S.z,yaw:S.yaw,grip:S.grip};
+  g.dxy=Math.hypot(g.to.x-g.from.x,g.to.y-g.from.y); g.dz=Math.abs(g.to.z-g.from.z);
+  g.T=Math.max(profT(g.dxy,S.vel,S.dacc*1000),profT(g.dz,40,300),Math.abs(g.to.yaw-g.from.yaw)/180,Math.abs(g.to.grip-g.from.grip)>0.1?0.5:0,0.05); demo.t=0; demo.label=g.label; }
+function stopDemo(){ if(demo){ demo=null; ui('btnDemo').disabled=false; } }
+function stepDemo(dt){ const g=demo.W[demo.i]; demo.t+=dt; const u=Math.min(demo.t/g.T,1), a=S.dacc*1000;
+  const fxy=g.dxy>0?profP(Math.min(demo.t,profT(g.dxy,S.vel,a)),g.dxy,S.vel,a)/g.dxy:1, fz=g.dz>0?profP(Math.min(demo.t,profT(g.dz,40,300)),g.dz,40,300)/g.dz:1;
+  const L=(k,f)=>g.from[k]+(g.to[k]-g.from[k])*f; S.x=L('x',fxy); S.y=L('y',fxy); S.z=L('z',fz); S.yaw=L('yaw',u); S.grip=L('grip',u);
+  if(u>=1){ if(g.action==='grab' && (R!==RF || (Math.abs(5+2*S.grip-20)<0.01 && S.z+38.6<60 && Math.hypot(S.x-obj.position.x,S.y-obj.position.y)<.01))) objState='held'; if(g.action==='release'){ objState='table'; obj.position.z=objZ(obj.position.x,obj.position.y); }
+    if(g.action==='reset') setTimeout(()=>{ if(!demo){ objState='table'; obj.position.set(R.pick.x,R.pick.y,objZ(R.pick.x,R.pick.y)); obj.rotation.z=0; } },1500); next(); }
+  sync(); }
+ui('btnDemo').onclick=startDemo; ui('btnStop').onclick=stopDemo;
+ui('btnHome').onclick=()=>{ stopDemo(); objState='table';obj.position.set(R.pick.x,R.pick.y,objZ(R.pick.x,R.pick.y));obj.rotation.z=0; Object.assign(S,{x:R.home.x,y:R.home.y,z:50,yaw:0,grip:10}); sync(); refresh(); };
+
+let prev=performance.now();
+function loop(now){ const dt=Math.min((now-prev)/1000,0.05); prev=now; if(demo){ stepDemo(dt); refresh(); } selBoxes.forEach(b=>b.update()); renderer.render(scene,camera); requestAnimationFrame(loop); }
+const h=location.hash.replace('#','').split(',');
+let darkPref=null; try { darkPref=localStorage.getItem('scaraDark'); } catch(e){}
+if (h.includes('dark') || darkPref==='1') setDark(true);
+if (h.includes('nodesk')) { ui('cDesk').checked=false; deskGroup.visible=false; }
+if (h.includes('noenc')) { ui('cEnc').checked=false; for (const r of Object.values(ROB)) r.encMeshes.forEach(m=>m.visible=false); }
+if (h.includes('top')) { camera.position.set(0,40,1400); controls.target.set(0,40,0); controls.update(); }
+if (h.includes('board')) { camera.position.set(160,-60,420); controls.target.set(0,-215,70); controls.update(); }
+if (h.includes('back')) { camera.position.set(-520,-820,430); controls.target.set(0,-230,60); controls.update(); }
+if (h.includes('close')) { camera.position.set(520,-420,420); controls.target.set(0,0,150); controls.update(); }
+const camH=h.find(s=>s.startsWith('cam='));   // #serial,cam=x:y:z:tx:ty:tz (스크린샷용 카메라)
+if (camH) { const v=camH.slice(4).split(':').map(Number); camera.position.set(v[0],v[1],v[2]); controls.target.set(v[3],v[4],v[5]); controls.update(); }
+setRobot(['serial','compare'].includes(h[0])?h[0]:'fivebar'); requestAnimationFrame(loop);
+if (h.includes('demo')) startDemo();
+if (h.includes('sec')) { sectionAt('x', R===RF ? -R.M.arm.d/2 : 0); if (h.includes('secview')) { controls.target.set(0,40,120); viewSection(); } }
+if(h.includes('pick')){const q=R.meshes.find(m=>m.userData.part.name.includes('슬리브'));if(q)selectByName(q.userData.part.name)}
+function focus57(key){
+ const s=RF.solve(S.x,S.y),z=RF.M.info.zc_min+S.z;
+ const a={overview:[[0,5,110],[820,-740,560],'X ±150 · Y 120~280 mm | 시험물 20 × 20 × 60 mm'],
+ wrist:[[S.x,S.y,z+35],[175,220,92],'손목 · M5 끝단 와셔 2t / C 브래킷 +Y 조립 홈'],
+ elbow:[[...s.EA,z+40],[-145,125,98],'좌측 팔꿈치 · 625ZZ 내륜 사이 18 mm / 외부 3 mm'],
+ wheels:[[0,-88,z+23],[-170,-210,50],'Z 가이드 · 좌측 조절 ±0.45 mm / 직선 스페이서 4개']}[key];
+ clearSel(); controls.target.set(...a[0]);camera.position.copy(controls.target).add(new THREE.Vector3(...a[1])); controls.update();ui('focusNote').textContent=a[2];
+}
+for(const key of ['overview','wrist','elbow','wheels'])ui(key).onclick=()=>focus57(key);
+ui('btnDemo').onclick=()=>{if(R===RF)focus57('overview');startDemo()};
+if(R===RF&&!location.hash)focus57('overview');
+document.getElementById('loading').style.display='none';
+window.__ready=true;
+</script>
+</body>
+</html>
+
