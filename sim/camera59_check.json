@@ -1,0 +1,109 @@
+{
+  "pivot_world_mm": [
+    0.0,
+    27.0,
+    46.0
+  ],
+  "pitch_down_default_deg": 35.0,
+  "pitch_range_checked_deg": [
+    20,
+    60
+  ],
+  "base_pilots": {
+    "positions": [
+      [
+        -56.0,
+        10.0
+      ],
+      [
+        -56.0,
+        44.0
+      ],
+      [
+        56.0,
+        10.0
+      ],
+      [
+        56.0,
+        44.0
+      ]
+    ],
+    "diameter": 3.3,
+    "depth": 8
+  },
+  "rear_pitch": 80,
+  "oem_bbox": [
+    -49.205,
+    -10.22,
+    -8.525,
+    35.695,
+    9.78,
+    15.739
+  ],
+  "camera_bbox_default": [
+    -42.45,
+    25.561,
+    24.766,
+    42.45,
+    54.087,
+    51.037
+  ],
+  "stand_bbox": [
+    -65.0,
+    4.0,
+    0.0,
+    65.0,
+    50.0,
+    54.0
+  ],
+  "camera_mount_ymax": 57.91936628793551,
+  "camera_mount_zmax": 57.31370849898477,
+  "rotating_assembly_min_z": 15.65663258365219,
+  "links_and_carriage_min_z": 104.0,
+  "vertical_clearance_conservative": 46.68629150101523,
+  "tool_xy_radius_conservative": 55.78969438883852,
+  "tool_low_z_forward_clearance_conservative": 6.290939323225977,
+  "workspace_y": [
+    120,
+    280
+  ],
+  "z_upper_jaw_min": 103.0,
+  "print_mesh_validation": {
+    "04_base_plate": {
+      "size_mm": [
+        270.0,
+        328.0,
+        10.0
+      ],
+      "volume_cm3": 881.8736481460143,
+      "nonmanifold_edges": 0
+    },
+    "34_camera_stand": {
+      "size_mm": [
+        130.0,
+        46.0,
+        54.0
+      ],
+      "volume_cm3": 29.108298467754643,
+      "nonmanifold_edges": 0
+    },
+    "35_camera_ear_R": {
+      "size_mm": [
+        18.0,
+        13.0,
+        16.0
+      ],
+      "volume_cm3": 1.6744735864638571,
+      "nonmanifold_edges": 0
+    },
+    "36_camera_ear_L": {
+      "size_mm": [
+        18.0,
+        13.0,
+        16.0
+      ],
+      "volume_cm3": 1.674473584253504,
+      "nonmanifold_edges": 0
+    }
+  }
+}

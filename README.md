@@ -1,3 +1,12 @@
+# SCARA V5.9: Astra Mini Pro 카메라 장착 (5절 링크, 2026-12-21)
+
+- 최신 [웹 시뮬레이션](https://hsh3167.github.io/ROBOT-AMR-4-AXIS/sim/v59.html#camera) · 카메라 확대, 하향각 20~60° 및 RGB 시야 개념선.
+- V5.8에서 변경되는 기존 출력 부품은 04 베이스판 1개뿐이며 34~36 카메라 마운트 3개를 추가했습니다. [변경 출력·STEP만](sim/SCARA_Fivebar_V59_Camera_Update.zip) / [전체 출력 34개](sim/SCARA_Fivebar_V59_Print.zip) / [전체 조립 STEP](sim/SCARA_Fivebar_V59_CAD.zip) / [구매 BOM](sim/SCARA_Fivebar_V59_Purchase_BOM.csv).
+- 회사 재고 Orbbec Astra Mini Pro MX6000 A V1.2 (AMR 프로젝트 제조사 원본 STEP), M2 피치 80 mm, 베이스 M4 직접 탭 4곳. [조립 안내](sim/assembly59.md) · [간섭 외형 및 메시 검사 결과](sim/camera59_check.json).
+- 권장 작업영역 내 계산상 여유만 검토; 케이블, 실제 출력 공차, 카메라 RGB 근거리 초점 및 좌표 보정, 펌웨어·실기 운전은 미검증. Depth 600mm 이상. V5.8 이전 버전은 그대로 보존.
+
+---
+
 # SCARA V5 보강판: V4 저가형의 약한 부분 보강 + 조립 불가 부분 수정 (직렬 74,400원 · 5절 76,900원, 미스미 로그인 단가 + 쉬멕스 볼트 포장)
 
 
