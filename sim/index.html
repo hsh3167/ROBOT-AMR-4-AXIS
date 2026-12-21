@@ -33,7 +33,8 @@
   .bar { height:8px; background:var(--track); border-radius:4px; overflow:hidden; } .bar > div { height:100%; }
   .ok { color:var(--ok); } .warn { color:var(--warn); } .bad { color:var(--bad); }
   .note { color:var(--mute); font-size:11.5px; line-height:1.5; }
-  .bom td { text-align:left; font-size:12px; } .tag { display:inline-block; font-size:11px; padding:0 5px; border-radius:3px; color:#fff; white-space:nowrap; }
+  .bom td { text-align:left; font-size:12px; }
+  .buyLink { display:inline-block; color:var(--acc); font-size:11.5px; font-weight:600; line-height:1.55; text-decoration:underline; text-underline-offset:2px; overflow-wrap:anywhere; } .buyLinks { display:block; margin-top:3px; } #buy .bom td { vertical-align:top; } .tag { display:inline-block; font-size:11px; padding:0 5px; border-radius:3px; color:#fff; white-space:nowrap; }
   select { font:inherit; color:var(--ink); background:var(--btn); border:1px solid var(--line); border-radius:6px; padding:3px 6px; }
   #pinfo { position:absolute; right:12px; top:10px; width:330px; background:var(--hud); border:1px solid var(--line); border-radius:8px; padding:10px 12px; font-size:12.5px; line-height:1.55; display:none; z-index:4; }
   #pinfo h3 { margin:0 0 6px; font-size:14px; } #pinfo table td { text-align:left; border:none; padding:2px 4px; vertical-align:top; } #pinfo table td:first-child { color:var(--mute); width:70px; white-space:nowrap; }
@@ -99,7 +100,7 @@
   <h2>데모 설정</h2>
   <div class="row"><label>최대 속도 (mm/s)</label><input id="svel" type="range" min="20" max="400" step="10"><span class="v" id="vvel"></span></div>
   <div class="row"><label>데모 가속 (m/s²)</label><input id="sdacc" type="range" min="0.1" max="3" step="0.05"><span class="v" id="vdacc"></span></div>
-  <h2>준비할 부품과 수량</h2><div id="buy"></div>
+  <h2>준비할 부품과 수량 · 구매 링크</h2><div id="buy"></div>
   <h2>Kobra 분해 목록 (2대에서 뺄 것, 부위 순서)</h2><div id="kobra"></div>
   <h2>부품 목록 (모델 기준, 누르면 3D에서 표시)</h2><div id="bom"></div>
 </div>
@@ -393,18 +394,248 @@ function refresh() {
 }
 
 // ---------- 탭 ----------
-function bomHTML(M){ const agg={};
-  for (const parts of Object.values(M.bodies)) for (const p of parts){ const k=p.tag+'|'+p.name; agg[k]=(agg[k]||0)+1; }
+
+/* Purchase destinations are kept separate from dimensions and quantities.
+   Product-family and quotation links require selecting/verifying the exact option. */
+const PURCHASE_LINKS={
+  "B6001ZZ": [
+    [
+      "https://www.devicemart.co.kr/goods/view?no=1273583",
+      "디바이스마트 · 동규격"
+    ]
+  ],
+  "C-WSSA20-10-2": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110302677010/?CategorySpec=00000162647%3A%3Ab",
+      "미스미 · 치수 선택"
+    ]
+  ],
+  "CB3-30": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110100141750/?HissuCode=CB3-30",
+      "미스미 · CB3-30"
+    ]
+  ],
+  "HNT3-ST3W-M3": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/221000544514/?HissuCode=HNT3-ST3W-M3",
+      "미스미 · M3 3종"
+    ]
+  ],
+  "CB5-40": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110100141750/?HissuCode=CB5-40",
+      "미스미 · CB5-40"
+    ]
+  ],
+  "CB5-60": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110100141750/",
+      "미스미 · CB5-60 선택"
+    ]
+  ],
+  "CB5-80": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110100141750/?HissuCode=CB5-80",
+      "미스미 · CB5-80"
+    ]
+  ],
+  "00103-0306": [
+    [
+      "https://www.eshopshemeks.com/shop/shopbrand.html?mcode=014&scode=003&type=M&xcode=023",
+      "쉬멕스 · 길이 선택"
+    ]
+  ],
+  "00103-0310": [
+    [
+      "https://www.eshopshemeks.com/shop/shopbrand.html?mcode=014&scode=003&type=M&xcode=023",
+      "쉬멕스 · 길이 선택"
+    ]
+  ],
+  "00103-0320": [
+    [
+      "https://www.eshopshemeks.com/shop/shopbrand.html?mcode=014&scode=003&type=M&xcode=023",
+      "쉬멕스 · 길이 선택"
+    ]
+  ],
+  "00103-0410": [
+    [
+      "https://www.eshopshemeks.com/shop/shopbrand.html?mcode=014&scode=004&type=M&xcode=023",
+      "쉬멕스 · 길이 선택"
+    ]
+  ],
+  "00103-0520": [
+    [
+      "https://www.eshopshemeks.com/shop/shopbrand.html?mcode=014&scode=005&type=M&xcode=023",
+      "쉬멕스 · 길이 선택"
+    ]
+  ],
+  "00103-0530": [
+    [
+      "https://www.eshopshemeks.com/shop/shopbrand.html?mcode=014&scode=005&type=M&xcode=023",
+      "쉬멕스 · 길이 선택"
+    ]
+  ],
+  "01411-0300": [
+    [
+      "https://www.eshopshemeks.com/shop/shopdetail.html?branduid=11694978",
+      "쉬멕스 · 호칭 선택"
+    ]
+  ],
+  "01411-0400": [
+    [
+      "https://www.eshopshemeks.com/shop/shopdetail.html?branduid=11694978",
+      "쉬멕스 · 호칭 선택"
+    ]
+  ],
+  "01411-0500": [
+    [
+      "https://www.eshopshemeks.com/shop/shopdetail.html?branduid=11694978",
+      "쉬멕스 · 호칭 선택"
+    ]
+  ],
+  "00918-0500": [
+    [
+      "https://www.eshopshemeks.com/shop/shopdetail.html?branduid=11694964",
+      "쉬멕스 · M5 선택"
+    ]
+  ],
+  "20011-0520": [
+    [
+      "https://www.11st.co.kr/products/4015888420",
+      "11번가 · 20시리즈 M5"
+    ]
+  ],
+  "XL4015": [
+    [
+      "https://www.devicemart.co.kr/goods/view?no=15960597",
+      "디바이스마트 · XL4015"
+    ]
+  ],
+  "Ø22 1b(NC)": [
+    [
+      "https://www.devicemart.co.kr/goods/view?no=15008381",
+      "디바이스마트 · 후보/정격 확인"
+    ]
+  ],
+  "M3 OD4×L5 / M5 OD6.5×L8": [
+    [
+      "https://www.auction.co.kr/n/search?keyword=M3%20OD4%20L5%20%ED%99%A9%EB%8F%99%20%EC%97%B4%EC%95%95%EC%9E%85%20%EC%9D%B8%EC%84%9C%ED%8A%B8",
+      "M3 규격 검색"
+    ],
+    [
+      "https://www.auction.co.kr/n/search?keyword=M5%20OD6.5%20L8%20%ED%99%A9%EB%8F%99%20%EC%97%B4%EC%95%95%EC%9E%85%20%EC%9D%B8%EC%84%9C%ED%8A%B8",
+      "M5 규격 검색"
+    ]
+  ],
+  "1kΩ": [
+    [
+      "https://www.devicemart.co.kr/goods/view?no=876",
+      "디바이스마트 · 1kΩ"
+    ],
+    [
+      "https://www.devicemart.co.kr/goods/view?no=12856",
+      "수축튜브"
+    ]
+  ],
+  "PETG 1.75 mm": [
+    [
+      "https://www.printboard.co.kr/goods/goods_view.php?goodsNo=1000000015",
+      "프린트보드 · PETG 1kg"
+    ]
+  ],
+  "ID12.1 OD16 L7": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110302677170/",
+      "미스미 · 치수 지정/문의"
+    ]
+  ],
+  "ID5.1 OD7.5 L18": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110300234620/",
+      "미스미 · 치수 지정/문의"
+    ]
+  ],
+  "ID5.1 OD7.5 L8": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110302677170/",
+      "미스미 · 치수 지정/문의"
+    ]
+  ],
+  "ID5.1 OD7.5 L3": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110302677010/?CategorySpec=00000162647%3A%3Ab",
+      "미스미 · 치수 지정/문의"
+    ]
+  ],
+  "ID5.1 OD7.5 L24": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110300234620/",
+      "미스미 · 치수 지정/문의"
+    ]
+  ],
+  "ID5.1 OD7.5 L2": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110302677010/?CategorySpec=00000162647%3A%3Ab",
+      "미스미 · 치수 지정/문의"
+    ]
+  ],
+  "ID3.2 OD6 L1": [
+    [
+      "https://kr.misumi-ec.com/vona2/detail/110302677010/?CategorySpec=00000162647%3A%3Ab",
+      "미스미 · 치수 지정/문의"
+    ]
+  ]
+};
+function purchaseDestinations(code='',name='',spec=''){
+ const c=String(code), n=String(name), s=String(spec), t=[c,n,s].join(' ');
+ // Longer / explicit part numbers take precedence over name-only matches.
+ if(PURCHASE_LINKS[c])return PURCHASE_LINKS[c];
+ const exact=Object.keys(PURCHASE_LINKS).filter(k=>!/^(ID|Ø|M3 OD|PETG|1k)/.test(k)&&t.includes(k));
+ if(exact.length)return exact.flatMap(k=>PURCHASE_LINKS[k]);
+ const byName=[
+  [/6001ZZ|6001.*베어링|깊은홈 볼베어링/, 'B6001ZZ'],
+  [/평와셔 M10|평와셔.*Ø10|평와셔.*M10/, 'C-WSSA20-10-2'],
+  [/3종.*얇은|3종\(얇은\)|얇은.*너트/, 'HNT3-ST3W-M3'],
+  [/M5.*(나일론|나이론)|(?:나일론|나이론).*M5/, '00918-0500'],
+  [/스프링너트|스프링 너트/, '20011-0520'],
+  [/강압 모듈|강압.*5A|XL4015/, 'XL4015'],
+  [/비상정지/, 'Ø22 1b(NC)'],
+  [/열압입|황동.*인서트/, 'M3 OD4×L5 / M5 OD6.5×L8'],
+  [/풀업 저항|수축튜브/, '1kΩ'],
+  [/필라멘트.*PETG|PETG.*필라멘트/, 'PETG 1.75 mm']
+ ];
+ for(const [re,k] of byName)if(re.test(t))return PURCHASE_LINKS[k];
+ // Model names may abbreviate purchased bolts; do not substitute unlisted lengths.
+ const size=t.match(/M([345])\s*[x×]\s*(\d+)\b/i);
+ if(size){
+  const m='00103-0'+size[1]+size[2].padStart(2,'0');
+  const cbCode='CB'+size[1]+'-'+size[2];
+  if(PURCHASE_LINKS[m])return PURCHASE_LINKS[m];
+  if(PURCHASE_LINKS[cbCode])return PURCHASE_LINKS[cbCode];
+ }
+ if(/육각너트|육각 너트|체결.*너트/.test(t)){
+  const m=t.match(/M([345])\b/i);
+  if(m)return PURCHASE_LINKS['01411-0'+m[1]+'00'];
+ }
+ return [];
+}
+function buyLinksHTML(code,name,spec){
+ const links=purchaseDestinations(code,name,spec);
+ return links.map(([url,label])=>'<a class="buyLink" href="'+url.replace(/&/g,'&amp;')+'" target="_blank" rel="noopener noreferrer">'+label+' ↗</a>').join(' ');
+}
+function bomHTML(M){ const agg={}, codes={};
+  for (const parts of Object.values(M.bodies)) for (const p of parts){ const k=p.tag+'|'+p.name; agg[k]=(agg[k]||0)+1; if(p.misumi)codes[k]=p.misumi; }
   const col={ '회사재고':'#e8892b','Kobra':'#3b7dd8','구매':'#d64545','제작':'#98a2b3' };
-  return '<table class="bom">'+Object.entries(agg).sort().map(([k,n])=>{ const [t,nm]=k.split('|'); return `<tr data-name="${nm.replace(/"/g,'&quot;')}"><td><span class="tag" style="background:${col[t]}">${t}</span></td><td>${nm}${n>1?' ×'+n:''}</td></tr>`; }).join('')+'</table>'; }
+  return '<table class="bom">'+Object.entries(agg).sort().map(([k,n])=>{ const [t,nm]=k.split('|'); return `<tr data-name="${nm.replace(/"/g,'&quot;')}"><td><span class="tag" style="background:${col[t]}">${t}</span></td><td>${nm}${n>1?' ×'+n:''}${t==='구매'?`<span class="buyLinks">${buyLinksHTML(codes[k]||'',nm,'') || '<a class="buyLink" href="#buy">구매 목록 확인</a>'}</span>`:''}</td></tr>`; }).join('')+'</table>'; }
 function buyHTML(M){
  if(M===RF.M){const items=[["깊은홈 볼베어링 12×28×8 양측 금속실드", "B6001ZZ", "4개"], ["금속 평와셔 Ø10/Ø20×2t", "C-WSSA20-10-2", "2개"], ["렌치볼트 M3×30", "CB3-30", "4개"], ["M3 3종 얇은 너트 높이 1.8 mm", "HNT3-ST3W-M3", "1개"], ["M5×40 관절 핀 렌치볼트", "CB5-40", "1개"], ["M5×60 관절 핀 렌치볼트", "CB5-60", "1개"], ["M5×80 관절 핀 렌치볼트", "CB5-80", "1개"], ["M3×6 렌치볼트", "00103-0306", "10개"], ["M3×10 렌치볼트", "00103-0310", "50개"], ["M3×20 렌치볼트", "00103-0320", "17개"], ["M4×10 렌치볼트", "00103-0410", "12개"], ["M5×20 렌치볼트", "00103-0520", "12개"], ["M5×30 렌치볼트", "00103-0530", "8개"], ["M3 일반 육각너트", "01411-0300", "4개"], ["M4 일반 육각너트", "01411-0400", "6개"], ["M5 일반 육각너트", "01411-0500", "6개"], ["M5 나일론너트", "00918-0500", "6개"], ["20프레임 M5 스프링너트", "20011-0520", "4개"], ["DC-DC 강압 24V→6.8V 5A 모듈", "XL4015", "1개"], ["비상정지 버섯형 래칭 스위치", "Ø22 1b(NC)", "1개"], ["황동 열압입 인서트 세트", "M3 OD4×L5 / M5 OD6.5×L8", "M3 60개 / M5 7개"], ["풀업 저항 + 수축튜브", "1kΩ", "1세트"], ["필라멘트 1kg 스풀", "PETG 1.75 mm", "슬라이서 산출량에 따름"], ["6001 내륜 금속", "ID12.1 OD16 L7", "2개"], ["625 팔꿈치 내륜 금속", "ID5.1 OD7.5 L18", "2개"], ["625 손목 내륜 금속", "ID5.1 OD7.5 L8", "1개"], ["좌측 팔꿈치 및 손목 외부 금속", "ID5.1 OD7.5 L3", "2개"], ["우측 팔꿈치 외부 금속", "ID5.1 OD7.5 L24", "1개"], ["625 내륜 와셔 금속", "ID5.1 OD7.5 L2", "3개"], ["손목 상판 와셔 금속", "ID3.2 OD6 L1", "4개"]];
- return '<table class="bom"><tr><th>항목 · 규격</th><th>수량</th></tr>'+items.map(([n,c,q])=>'<tr><td>'+n+'<br><small>'+c+'</small></td><td>'+q+'</td></tr>').join('')+'</table><div class="note">재고부터 확인하세요. 금속 슬리브와 와셔는 실측 후 부족분만 제작합니다. 상세 목록은 출력 ZIP에 있습니다.</div>'}
+ return '<table class="bom"><tr><th>항목 · 규격 · 구매 링크</th><th>수량</th></tr>'+items.map(([n,c,q])=>'<tr><td>'+n+'<br><small>'+c+'</small><span class="buyLinks">'+buyLinksHTML(c,n,'')+'</span></td><td>'+q+'</td></tr>').join('')+'</table><div class="note">필요 수량 기준이며 판매 포장 수량은 별도입니다. 동규격·옵션·검색 링크는 실제 치수, 재질, 정격, 재고를 확인 후 주문하세요. 금속 슬리브/와셔 7개 항목은 실측 후 부족분만 치수 지정 또는 가공 견적을 받으세요. 비상정지 후보는 DC 24V 차단전류·부하 종류·돌입전류 정격을 검증하기 전 주전원 직접 차단용으로 사용하지 마세요. 상세 조립 정보는 출력 ZIP에 있습니다.</div>'}
  const P=M.purchase||[]; if(!P.length) return '';
   const cnt={}; for (const parts of Object.values(M.bodies)) for (const p of parts) if(p.tag==='구매') cnt[p.name]=(cnt[p.name]||0)+1;
   let tot=0; const rows=P.map(q=>{ const n=q.qty ?? Object.entries(cnt).filter(([k])=>k.includes(q.item)).reduce((a,[,v])=>a+v,0); tot+=n*q.price;
-    return `<tr><td>${q.item}<br><span class="note">${q.spec}</span></td><td><b>${q.code}</b><br><span class="note">${q.maker}</span></td><td style="text-align:right">${n}</td><td style="text-align:right">${(n*q.price).toLocaleString()}</td></tr>`; }).join('');
-  return `<table class="bom"><tr><th>품목</th><th>형번 · 구매처</th><th>수량</th><th>원</th></tr>${rows}<tr><td colspan="3"><b>합계 (추정)</b></td><td style="text-align:right"><b>${tot.toLocaleString()}</b></td></tr></table><div class="note">"(확인)" 표시는 주문 전에 미스미 사이트에서 사양을 다시 확인. 엑셀 BOM: bom/SCARA_V5_BOM.xlsx</div>`; }
+    return `<tr><td>${q.item}<br><span class="note">${q.spec}</span></td><td><b>${q.code}</b><br><span class="note">${q.maker}</span><span class="buyLinks">${buyLinksHTML(q.code,q.item,q.spec) || '<span class="note">아래 포장별 구매 항목 참조</span>'}</span></td><td style="text-align:right">${n}</td><td style="text-align:right">${(n*q.price).toLocaleString()}</td></tr>`; }).join('');
+  return `<table class="bom"><tr><th>품목</th><th>형번 · 구매처</th><th>수량</th><th>원</th></tr>${rows}<tr><td colspan="3"><b>합계 (추정)</b></td><td style="text-align:right"><b>${tot.toLocaleString()}</b></td></tr></table><div class="note">동규격·옵션·검색 링크는 치수, 정격 및 실제 재고를 확인 후 주문하세요. 비상정지는 DC 차단정격 검증 전 주전원에 직접 연결하지 마세요. 엑셀 BOM: bom/SCARA_V5_BOM.xlsx</div>`; }
 function kobraHTML(M){ const K=M.kobra||[]; if(!K.length) return ''; let last='';
   const rows=K.map(k=>{ const h = k.area!==last ? `<tr><td colspan="3" style="background:#3b7dd822"><b>${k.area}</b></td></tr>` : ''; last=k.area;
     return h+`<tr><td>${k.part}<br><span class="note">${k.use}${k.note?' · '+k.note:''}</span></td><td style="text-align:right">${k.need}</td><td style="text-align:right">${k.have}</td></tr>`; }).join('');
@@ -419,7 +650,7 @@ function setRobot(key){
   stopDemo(); R=ROB[key]; ui('release').hidden=R!==RF;obj.scale.set(...(R===RF?[2/3,2/3,2]:[1,1,1])); for(const [id,lo,hi] of [['sx',-150,150],['sy',120,280]]){ui(id).min=R===RF?lo:(id==='sx'?-260:-80);ui(id).max=R===RF?hi:(id==='sx'?260:360)}
   for (const r of Object.values(ROB)) r.root.visible=(r===R);
   ui('title').textContent=R.title; ui('subtitle').textContent=R.sub; ui('massnote').textContent=R.massNote; ui('bom').innerHTML=bomHTML(R.M); ui('buy').innerHTML=buyHTML(R.M); ui('kobra').innerHTML=kobraHTML(R.M);
-  ui('bom').querySelectorAll('tr').forEach(tr=>tr.onclick=()=>selectByName(tr.dataset.name)); clearSel(); setSectionDefaults();
+  ui('bom').querySelectorAll('tr').forEach(tr=>tr.onclick=e=>{if(!e.target.closest('a'))selectByName(tr.dataset.name);}); clearSel(); setSectionDefaults();
   Object.assign(S,{ x:R.home.x, y:R.home.y, z:50, yaw:0, grip:10 }); objState='table'; obj.position.set(R.pick.x,R.pick.y,objZ(R.pick.x,R.pick.y)); obj.rotation.z=0;
   trailN=0; trailGeo.setDrawRange(0,0); sync(); refresh();
 }
@@ -492,6 +723,7 @@ function selectByName(name, clicked){
     <tr><td>외형 크기</td><td>${dims} mm (부품 좌표 X × Y × Z)</td></tr>
     ${p.note?`<tr><td>비고</td><td>${p.note}</td></tr>`:''}
     ${p.misumi?`<tr><td>구매 형번</td><td><b>${p.misumi}</b></td></tr>`:''}
+    ${p.tag==='구매'?`<tr><td>구매 링크</td><td>${buyLinksHTML(p.misumi||'',p.name,p.note||'')||'<a class="buyLink" href="#buy">구매 목록 확인</a>'}</td></tr>`:''}
     <tr><td>모델 파일</td><td>${p.file}</td></tr></table>
     <div class="row" style="margin-top:6px"><button id="pIso">이 부품만 보기</button><button id="pHide">숨기기</button><button id="pAll">모두 보이기</button></div>`;
   ui('pinfo').style.display='block';
