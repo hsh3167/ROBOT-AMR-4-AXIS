@@ -591,7 +591,19 @@ function purchaseDestinations(code='',name='',spec=''){
  const c=String(code), n=String(name), s=String(spec), t=[c,n,s].join(' ');
  // Longer / explicit part numbers take precedence over name-only matches.
  if(PURCHASE_LINKS[c])return PURCHASE_LINKS[c];
- const exact=Object.keys(PURCHASE_LINKS).filter(k=>!/^(ID|Ø|M3 OD|PETG|1k)/.test(k)&&t.includes(k));
+ // A fastening row may mention what it mounts (e.g. a buck converter).
+ // Resolve the fastener itself before matching the attached object.
+ const fast=n.match(/^체결 M([345])\s*[x×]\s*(\d+)\b/i);
+ if(fast){
+  const k='00103-0'+fast[1]+fast[2].padStart(2,'0'), cb='CB'+fast[1]+'-'+fast[2];
+  const links=[...(PURCHASE_LINKS[k]||PURCHASE_LINKS[cb]||[])];
+  if(/\+\s*너트/.test(n)){
+   const nut=/스프링너트/.test(n)?'20011-0520':/V휠/.test(n)&&fast[1]==='5'?'00918-0500':/그리퍼 허브 클램프/.test(n)&&fast[1]==='3'?'HNT3-ST3W-M3':'01411-0'+fast[1]+'00';
+   links.push(...(PURCHASE_LINKS[nut]||[]));
+  }
+  if(links.length)return links;
+ }
+ const exact=Object.keys(PURCHASE_LINKS).filter(k=>!/^(M3 OD|PETG|1k)/.test(k)&&(k.startsWith('ID')?t.includes(k+' ')||t.endsWith(k):t.includes(k)));
  if(exact.length)return exact.flatMap(k=>PURCHASE_LINKS[k]);
  const byName=[
   [/6001ZZ|6001.*베어링|깊은홈 볼베어링/, 'B6001ZZ'],
