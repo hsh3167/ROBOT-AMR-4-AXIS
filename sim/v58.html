@@ -73,7 +73,7 @@
 <div id="panel">
   <h1 id="title"></h1><div class="sub" id="subtitle"></div>
   <div id="release">
-<b>인서트 없는 PETG 시제</b> · <a href="./index.html">기존 V5.7</a><br> &nbsp; <a href="./SCARA_Fivebar_V58_Print.zip" download>STL 31개 · 시험편 · 조립 안내</a> &nbsp; <a href="./SCARA_Fivebar_V58_CAD.zip" download>STEP · 소스</a> &nbsp; <a href="./SCARA_Fivebar_V58_Purchase_BOM.csv" download>구매 BOM (CSV)</a>
+<b>인서트 없는 PETG 시제 · 경제형 스페이서 반영</b> · <a href="./v57.html">기존 V5.7</a><br> &nbsp; <a href="./SCARA_Fivebar_V58_Print.zip" download>STL 31개 · 시험편 · 조립 안내</a> &nbsp; <a href="./SCARA_Fivebar_V58_CAD.zip" download>STEP · 소스</a> &nbsp; <a href="./SCARA_Fivebar_V58_Purchase_BOM.csv" download>구매 BOM (CSV)</a>
 <div style="margin-top:6px"><a href="./SCARA_V58_Tap_Map.html" target="_blank" rel="noopener">탭·너트 위치도</a> &nbsp; <a href="./Fit_Check_M3_M5.stl" download>시험편 STL</a> &nbsp; <a href="./assembly58.md" download>조립 안내</a></div>
 <small>M3×0.5 직접 탭 44곳 · M5 너트 포켓 5곳<br>캡과 브리지판에는 M3×12를 씁니다. 손목 너트는 C 브래킷을 닫기 전에 넣으세요.</small>
 <div class="row"><button id="overview">전체</button><button id="wrist">손목 확대</button><button id="elbow">팔꿈치 확대</button><button id="wheels">Z 가이드</button></div>
@@ -113,7 +113,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { STLLoader } from 'three/addons/loaders/STLLoader.js';
 // Read the frozen V5.5 asset snapshot as data. No code from the snapshot is executed.
 const read=async name=>{const r=await fetch(name); if(!r.ok)throw Error(name+' '+r.status);return r};
-const [snap,delta]=await Promise.all([read('./v55.html').then(r=>r.text()),read('./v58.bin').then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json())]);
+const [snap,delta]=await Promise.all([read('./v55.html').then(r=>r.text()),read('./v58.bin?rev=eclbu-20261221').then(r=>new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).json())]);
 function asset(k){const marker='const '+k+' = ';const i=snap.indexOf(marker);if(i<0) throw Error(k);return JSON.parse(snap.slice(i+marker.length,snap.indexOf('\n',i)).trim().replace(/;$/,''))}
 const DATA=asset('DATA'),STL=asset('STL');
 Object.assign(STL.fivebar,delta.patch);
@@ -308,7 +308,7 @@ const RF = buildRobot('fivebar');
       const qa=Ji[0][0]*ax+Ji[0][1]*ay, qb=Ji[1][0]*ax+Ji[1][1]*ay;
       wA=Math.max(wA,Math.abs(Jm[0][0]*mt*ax+Jm[1][0]*mt*ay+Ip*qa)); wB=Math.max(wB,Math.abs(Jm[0][1]*mt*ax+Jm[1][1]*mt*ay+Ip*qb)); }
     return [['J1 필요 Nm',wA],['J2 필요 Nm',wB]]; };
-  RF.massNote = `가정 질량 (V5): 근위 링크 ${(240*L1/170).toFixed(0)} g (PETG 박스 벽 6, 깊은 단면 + 허브 + 6001 2개), 원위 링크 ${(140*L2/230).toFixed(0)} g (PETG 박스 벽 4, 팔꿈치 쪽 높은 단면), 끝단 = 손목모터 309 g + C브래킷 41 g + 35kg 서보 65 g + 그리퍼 160 g (V5 보강) + 페이로드 (어댑터보드는 캐리지로 이동).`;
+  RF.massNote = `가정 질량 (V5): 근위 링크 ${(240*L1/170).toFixed(0)} g (PETG 박스 벽 6, 깊은 단면 + 허브 + 6001 2개), 원위 링크 ${(140*L2/230).toFixed(0)} g (PETG 박스 벽 4, 팔꿈치 쪽 높은 단면), 끝단 = 손목모터 309 g + C브래킷 41 g + 35kg 서보 65 g + 그리퍼 160 g (V5 보강) + 페이로드 (어댑터보드는 캐리지로 이동). 스페이서 재질 변경에 따른 질량 차이는 기존 가정 질량 모델에 별도 반영하지 않음.`;
 }
 // ---------- 직렬 ----------
 const RS = buildRobot('serial');
@@ -536,40 +536,40 @@ const PURCHASE_LINKS={
       "프린트보드 · PETG 1kg"
     ]
   ],
-  "CLBUS12-16-7": [
+  "E-CLBU12-16-7": [
     [
-      "https://kr.misumi-ec.com/vona2/detail/110302644450/?HissuCode=CLBUS12-16-7",
-      "한국미스미 · CLBUS12-16-7"
+      "https://kr.misumi-ec.com/vona2/detail/110310872999/?HissuCode=E-CLBU12-16-7",
+      "한국미스미 · 경제형 알루미늄 E-CLBU12-16-7"
     ]
   ],
-  "CLBUS5-8-18": [
+  "E-CLBU5-8-18": [
     [
-      "https://kr.misumi-ec.com/vona2/detail/110302644450/?HissuCode=CLBUS5-8-18",
-      "한국미스미 · CLBUS5-8-18"
+      "https://kr.misumi-ec.com/vona2/detail/110310872999/?HissuCode=E-CLBU5-8-18",
+      "한국미스미 · 경제형 알루미늄 E-CLBU5-8-18"
     ]
   ],
-  "CLBUS5-8-8": [
+  "E-CLBU5-8-8": [
     [
-      "https://kr.misumi-ec.com/vona2/detail/110302644450/?HissuCode=CLBUS5-8-8",
-      "한국미스미 · CLBUS5-8-8"
+      "https://kr.misumi-ec.com/vona2/detail/110310872999/?HissuCode=E-CLBU5-8-8",
+      "한국미스미 · 경제형 알루미늄 E-CLBU5-8-8"
     ]
   ],
-  "CLBUS5-8-3": [
+  "E-CLBU5-8-3": [
     [
-      "https://kr.misumi-ec.com/vona2/detail/110302644450/?HissuCode=CLBUS5-8-3",
-      "한국미스미 · CLBUS5-8-3"
+      "https://kr.misumi-ec.com/vona2/detail/110310872999/?HissuCode=E-CLBU5-8-3",
+      "한국미스미 · 경제형 알루미늄 E-CLBU5-8-3"
     ]
   ],
-  "CLBUS5-8-24": [
+  "E-CLBU5-8-24": [
     [
-      "https://kr.misumi-ec.com/vona2/detail/110302644450/?HissuCode=CLBUS5-8-24",
-      "한국미스미 · CLBUS5-8-24"
+      "https://kr.misumi-ec.com/vona2/detail/110310872999/?HissuCode=E-CLBU5-8-24",
+      "한국미스미 · 경제형 알루미늄 E-CLBU5-8-24"
     ]
   ],
-  "CLBUS5-8-2": [
+  "E-CLBU5-8-2": [
     [
-      "https://kr.misumi-ec.com/vona2/detail/110302644450/?HissuCode=CLBUS5-8-2",
-      "한국미스미 · CLBUS5-8-2"
+      "https://kr.misumi-ec.com/vona2/detail/110310872999/?HissuCode=E-CLBU5-8-2",
+      "한국미스미 · 경제형 알루미늄 E-CLBU5-8-2"
     ]
   ],
   "WSSS6-3-1": [
@@ -585,8 +585,8 @@ const PURCHASE_LINKS={
     ]
   ]
 };
-const modelPurchaseCodes={"ID12.1 OD16 L7": "CLBUS12-16-7", "ID5.1 OD8 L18": "CLBUS5-8-18", "ID5.1 OD8 L8": "CLBUS5-8-8", "ID5.1 OD8 L3": "CLBUS5-8-3", "ID5.1 OD8 L24": "CLBUS5-8-24", "ID5.1 OD8 L2": "CLBUS5-8-2", "ID3.2 OD6 L1": "WSSS6-3-1"};
-const purchaseNotes={"CLBUS12-16-7":"Ø12축 · D16 · L7 mm · SUS304 · L 공차 −0.1~0 mm · 구동축 좌우 각 1개. 내륜 간격 및 축 끝 여유 확인","CLBUS5-8-18":"Ø5축 · D8 · L18 mm · SUS304 · L 공차 −0.1~0 mm · 양쪽 각 1개. Ø8.5 통과홀과 내륜 간격 확인","CLBUS5-8-8":"Ø5축 · D8 · L8 mm · SUS304 · L 공차 −0.1~0 mm · Ø8.5 통과홀과 내륜 간격 확인","CLBUS5-8-3":"Ø5축 · D8 · L3 mm · SUS304 · L 공차 −0.1~0 mm · 각 1개. 링크 사이 간격과 실드 간섭 확인","CLBUS5-8-24":"Ø5축 · D8 · L24 mm · SUS304 · L 공차 −0.1~0 mm · 우측 M5×80. 링크 사이 간격과 실드 간섭 확인","CLBUS5-8-2":"Ø5축 · D8 · L2 mm · SUS304 · L 공차 −0.1~0 mm · 팔꿈치 너트 아래 2곳과 손목 M5×40 머리 아래 1곳. 내륜만 지지","WSSS6-3-1":"M3 · D6 · V3 · T1 mm · SUS304 상당 · M3×20 머리 아래 1개씩. 볼트 통과와 나사 끝 돌출 확인","CB5-40":"관절축 시제용. 나사산이 내륜에 걸리는지 확인. 유격이나 걸림이 있으면 구동 보류","CB5-60":"관절축 시제용. 나사산이 내륜에 걸리는지 확인. 유격이나 걸림이 있으면 구동 보류","CB5-80":"관절축 시제용. 나사산이 내륜에 걸리는지 확인. 유격이나 걸림이 있으면 구동 보류","00103-0310":"허브 캡 6곳과 브리지판 4곳은 21번 M3×12 사용","01411-0500":"맞변 8, 높이 4 mm 기준. 베이스 6 + 컬럼 발 4 + 손목 1. 스프링너트 및 나일론너트 별도","CB3-12":"근위 링크 캡 각 3개 + 브리지판 4개. 나사 피치 0.5 mm"};
+const modelPurchaseCodes={"ID12.1 OD16 L7": "E-CLBU12-16-7", "ID5.1 OD8 L18": "E-CLBU5-8-18", "ID5.1 OD8 L8": "E-CLBU5-8-8", "ID5.1 OD8 L3": "E-CLBU5-8-3", "ID5.1 OD8 L24": "E-CLBU5-8-24", "ID5.1 OD8 L2": "E-CLBU5-8-2", "ID3.2 OD6 L1": "WSSS6-3-1"};
+const purchaseNotes={"E-CLBU12-16-7":"Ø12축 · D16 · L7 mm · 알루미늄 합금 · L 공차 −0.1~0 mm · 구동축 좌우 각 1개. 내륜 간격 및 축 끝 여유 확인 · 개당 3,960원 × 2개 = 7,920원 (확인, VAT 포함)","E-CLBU5-8-18":"Ø5축 · D8 · L18 mm · 알루미늄 합금 · L 공차 −0.1~0 mm · 양쪽 각 1개. Ø8.5 통과홀과 내륜 간격 확인 · 개당 2,828원 × 2개 = 5,656원 (확인, VAT 포함)","E-CLBU5-8-8":"Ø5축 · D8 · L8 mm · 알루미늄 합금 · L 공차 −0.1~0 mm · Ø8.5 통과홀과 내륜 간격 확인 · 개당 2,828원 × 1개 = 2,828원 (추정, VAT 포함)","E-CLBU5-8-3":"Ø5축 · D8 · L3 mm · 알루미늄 합금 · L 공차 −0.1~0 mm · 각 1개. 링크 사이 간격과 실드 간섭 확인 · 개당 2,828원 × 2개 = 5,656원 (추정, VAT 포함)","E-CLBU5-8-24":"Ø5축 · D8 · L24 mm · 알루미늄 합금 · L 공차 −0.1~0 mm · 우측 M5×80. 링크 사이 간격과 실드 간섭 확인 · 개당 2,828원 × 1개 = 2,828원 (추정, VAT 포함)","E-CLBU5-8-2":"Ø5축 · D8 · L2 mm · 알루미늄 합금 · L 공차 −0.1~0 mm · 팔꿈치 너트 아래 2곳과 손목 M5×40 머리 아래 1곳. 내륜만 지지 · 개당 2,828원 × 3개 = 8,484원 (확인, VAT 포함)","WSSS6-3-1":"M3 · D6 · V3 · T1 mm · SUS304 상당 · M3×20 머리 아래 1개씩. 볼트 통과와 나사 끝 돌출 확인","CB5-40":"관절축 시제용. 나사산이 내륜에 걸리는지 확인. 유격이나 걸림이 있으면 구동 보류","CB5-60":"관절축 시제용. 나사산이 내륜에 걸리는지 확인. 유격이나 걸림이 있으면 구동 보류","CB5-80":"관절축 시제용. 나사산이 내륜에 걸리는지 확인. 유격이나 걸림이 있으면 구동 보류","00103-0310":"허브 캡 6곳과 브리지판 4곳은 21번 M3×12 사용","01411-0500":"맞변 8, 높이 4 mm 기준. 베이스 6 + 컬럼 발 4 + 손목 1. 스프링너트 및 나일론너트 별도","CB3-12":"근위 링크 캡 각 3개 + 브리지판 4개. 나사 피치 0.5 mm"};
 function purchaseDestinations(code='',name='',spec=''){
  const c=String(code), n=String(name), s=String(spec), t=[c,n,s].join(' ');
  // Longer / explicit part numbers take precedence over name-only matches.
@@ -646,8 +646,8 @@ function bomHTML(M){ const agg={}, codes={};
   const col={ '회사재고':'#e8892b','Kobra':'#3b7dd8','구매':'#d64545','제작':'#98a2b3' };
   return '<table class="bom">'+Object.entries(agg).sort().map(([k,n])=>{ const [t,nm]=k.split('|'); return `<tr data-name="${nm.replace(/"/g,'&quot;')}"><td><span class="tag" style="background:${col[t]}">${t}</span></td><td>${nm}${n>1?' ×'+n:''}${t==='구매'?`<span class="buyLinks">${buyLinksHTML(codes[k]||'',nm,'') || '<a class="buyLink" href="#buy">구매 목록 확인</a>'}</span>`:''}</td></tr>`; }).join('')+'</table>'; }
 function buyHTML(M){
- if(M===RF.M){const items=[["깊은홈 볼베어링 12×28×8 양측 금속실드","B6001ZZ","4개"],["금속 평와셔 Ø10/Ø20×2t","C-WSSA20-10-2","2개"],["렌치볼트 M3×30","CB3-30","4개"],["M3 3종 얇은 너트 높이 1.8 mm","HNT3-ST3W-M3","1개"],["M5×40 관절 핀 렌치볼트","CB5-40","1개"],["M5×60 관절 핀 렌치볼트","CB5-60","1개"],["M5×80 관절 핀 렌치볼트","CB5-80","1개"],["M3×6 렌치볼트","00103-0306","10개"],["M3×10 렌치볼트","00103-0310","40개"],["M3×20 렌치볼트","00103-0320","17개"],["M4×10 렌치볼트","00103-0410","12개"],["M5×20 렌치볼트","00103-0520","12개"],["M5×30 렌치볼트","00103-0530","8개"],["M3 일반 육각너트","01411-0300","4개"],["M4 일반 육각너트","01411-0400","6개"],["M5 일반 육각너트","01411-0500","11개"],["M5 나일론너트","00918-0500","6개"],["20프레임 M5 스프링너트","20011-0520","4개"],["DC-DC 강압 24V→6.8V 5A 모듈","XL4015","1개"],["비상정지 버섯형 래칭 스위치","Ø22 1b(NC)","1개"],["M3×12 렌치볼트","CB3-12","10개"],["풀업 저항 + 수축튜브","1kΩ","1세트"],["필라멘트 1kg 스풀","PETG 1.75 mm","슬라이서 산출량에 따름"],["6001ZZ 구동축 내륜 스페이서","CLBUS12-16-7","2개"],["625ZZ 팔꿈치 내륜 스페이서","CLBUS5-8-18","2개"],["625ZZ 손목 내륜 스페이서","CLBUS5-8-8","1개"],["좌측 팔꿈치·손목 외부 스페이서","CLBUS5-8-3","2개"],["우측 팔꿈치 외부 스페이서","CLBUS5-8-24","1개"],["625ZZ 내륜 받침 스페이서","CLBUS5-8-2","3개"],["손목 상판 M3 평와셔","WSSS6-3-1","4개"]];
- return '<table class="bom"><tr><th>항목 · 규격 · 구매 링크</th><th>수량</th></tr>'+items.map(([n,c,q],i)=>'<tr><td>'+(i+1)+'. '+n+'<br><small>'+c+(purchaseNotes[c]?'<br>'+purchaseNotes[c]:'')+'</small><span class="buyLinks">'+buyLinksHTML(c,n,'')+'</span></td><td>'+q+'</td></tr>').join('')+'</table><div class="note">필요 수량 기준이며 판매 포장 수량은 별도입니다. 동규격·옵션·검색 링크는 실제 치수, 재질, 정격, 재고를 확인 후 주문하세요. 24~30번은 미스미 형번 기준입니다. 625ZZ용 스페이서 외경은 Ø8입니다. 출력물 Ø8.5 통과홀, 실드 간섭 및 조임 후 회전저항을 확인하세요. 형번이 표시되지 않으면 한국미스미에서 해당 형번을 검색하세요. 비상정지 후보는 DC 24V 차단전류·부하 종류·돌입전류 정격을 검증하기 전 주전원 직접 차단용으로 사용하지 마세요. 상세 조립 정보는 출력 ZIP에 있습니다.</div>'}
+ if(M===RF.M){const items=[["깊은홈 볼베어링 12×28×8 양측 금속실드","B6001ZZ","4개"],["금속 평와셔 Ø10/Ø20×2t","C-WSSA20-10-2","2개"],["렌치볼트 M3×30","CB3-30","4개"],["M3 3종 얇은 너트 높이 1.8 mm","HNT3-ST3W-M3","1개"],["M5×40 관절 핀 렌치볼트","CB5-40","1개"],["M5×60 관절 핀 렌치볼트","CB5-60","1개"],["M5×80 관절 핀 렌치볼트","CB5-80","1개"],["M3×6 렌치볼트","00103-0306","10개"],["M3×10 렌치볼트","00103-0310","40개"],["M3×20 렌치볼트","00103-0320","17개"],["M4×10 렌치볼트","00103-0410","12개"],["M5×20 렌치볼트","00103-0520","12개"],["M5×30 렌치볼트","00103-0530","8개"],["M3 일반 육각너트","01411-0300","4개"],["M4 일반 육각너트","01411-0400","6개"],["M5 일반 육각너트","01411-0500","11개"],["M5 나일론너트","00918-0500","6개"],["20프레임 M5 스프링너트","20011-0520","4개"],["DC-DC 강압 24V→6.8V 5A 모듈","XL4015","1개"],["비상정지 버섯형 래칭 스위치","Ø22 1b(NC)","1개"],["M3×12 렌치볼트","CB3-12","10개"],["풀업 저항 + 수축튜브","1kΩ","1세트"],["필라멘트 1kg 스풀","PETG 1.75 mm","슬라이서 산출량에 따름"],["6001ZZ 구동축 내륜 스페이서","E-CLBU12-16-7","2개"],["625ZZ 팔꿈치 내륜 스페이서","E-CLBU5-8-18","2개"],["625ZZ 손목 내륜 스페이서","E-CLBU5-8-8","1개"],["좌측 팔꿈치·손목 외부 스페이서","E-CLBU5-8-3","2개"],["우측 팔꿈치 외부 스페이서","E-CLBU5-8-24","1개"],["625ZZ 내륜 받침 스페이서","E-CLBU5-8-2","3개"],["손목 상판 M3 평와셔","WSSS6-3-1","4개"]];
+ return '<table class="bom"><tr><th>항목 · 규격 · 구매 링크</th><th>수량</th></tr>'+items.map(([n,c,q],i)=>'<tr><td>'+(i+1)+'. '+n+'<br><small>'+c+(purchaseNotes[c]?'<br>'+purchaseNotes[c]:'')+'</small><span class="buyLinks">'+buyLinksHTML(c,n,'')+'</span></td><td>'+q+'</td></tr>').join('')+'</table><div class="note"><b>경제형 알루미늄 E-CLBU 스페이서 6종 11개: 약 33,372원(VAT 포함, 배송비 제외; 전체 BOM 합계 아님). 2026-12-21 기준 3종 확인, 3종 동일 계열 가격 추정. 주문 전 실제 단가, 재고 및 형번을 재확인한다. RoHS 비대응 제품으로 표시되어 인증 요건이 있는 경우 별도 선정한다.</b><br>알루미늄은 SUS보다 국부 압착에 취약할 수 있으므로 과체결을 피하고, 체결 후 내륜 접촉·유격·회전저항을 확인한다.<br>필요 수량 기준이며 판매 포장 수량은 별도입니다. 동규격·옵션·검색 링크는 실제 치수, 재질, 정격, 재고를 확인 후 주문하세요. 24~30번은 미스미 형번 기준입니다. 625ZZ용 스페이서 외경은 Ø8입니다. 출력물 Ø8.5 통과홀, 실드 간섭 및 조임 후 회전저항을 확인하세요. 형번이 표시되지 않으면 한국미스미에서 해당 형번을 검색하세요. 비상정지 후보는 DC 24V 차단전류·부하 종류·돌입전류 정격을 검증하기 전 주전원 직접 차단용으로 사용하지 마세요. 상세 조립 정보는 출력 ZIP에 있습니다.</div>'}
  const P=M.purchase||[]; if(!P.length) return '';
   const cnt={}; for (const parts of Object.values(M.bodies)) for (const p of parts) if(p.tag==='구매') cnt[p.name]=(cnt[p.name]||0)+1;
   let tot=0; const rows=P.map(q=>{ const n=q.qty ?? Object.entries(cnt).filter(([k])=>k.includes(q.item)).reduce((a,[,v])=>a+v,0); tot+=n*q.price;
@@ -693,7 +693,7 @@ function showCompare(){
     <tr><td>Z 캐리지 범위 (스트로크 100)</td><td>${F.info.zc_min} ~ ${F.info.zc_max} mm</td><td>${Sm.info.zc_min} ~ ${Sm.info.zc_max} mm</td></tr>
     <tr><td>컬럼 높이 / 베이스판</td><td>${F.info.col_h} mm / ${F.common.base_x[1]-F.common.base_x[0]} × ${F.common.base_y[1]-F.common.base_y[0]} mm</td><td>${Sm.info.col_h} mm / ${Sm.common.base_x[1]-Sm.common.base_x[0]} × ${Sm.common.base_y[1]-Sm.common.base_y[0]} mm</td></tr>
     <tr><td>구동 관절 베어링</td><td>6001ZZ × 4 (구매, BGHK 홀더에서 분해 불가) · 축 = 회사재고 숄더볼트 Ø12 · 팔꿈치·끝단 = M5 볼트 CB5 × 3 (구매) + 625ZZ × 6 (Kobra V휠에서 분해)</td><td>6001ZZ × 4 (구매, BGHK 홀더에서 분해 불가) · 축 = 회사재고 숄더볼트 Ø12, 프린트 허브에 압입</td></tr>
-    <tr><td>구매 비용</td><td>미스미 스페이서 견적 후 산정</td><td>기존형 참조</td></tr>
+    <tr><td>구매 비용</td><td>경제형 스페이서 11개 약 33,372원 (VAT 포함, 일부 추정)</td><td>기존형 참조</td></tr>
     <tr><td>모델 부품 수 (재고 / Kobra / 구매 / 제작)</td><td>${cnt(F,'회사재고')} / ${cnt(F,'Kobra')} / ${cnt(F,'구매')} / ${cnt(F,'제작')}</td><td>${cnt(Sm,'회사재고')} / ${cnt(Sm,'Kobra')} / ${cnt(Sm,'구매')} / ${cnt(Sm,'제작')}</td></tr>
     <tr><td>장점</td><td>움직이는 쪽에 XY 모터가 없어 가속 여유가 큼. 두 팔이 끝점을 함께 잡음</td><td>작업영역이 넓고 부품이 적음. 오른쪽 옆에 내려놓기 가능. 예산 5만 원 안</td></tr>
     <tr><td>단점</td><td>작업영역이 로봇 앞쪽 직사각형으로 제한됨. 수동 핀 관절 3개 (M5 볼트 + 625ZZ, 핀 지름이 작아 유격 관리 필요). PETG 끝 처짐 약 0.8 mm (보수적 계산, 200 g)</td><td>팔꿈치 모터(약 0.48 kg)를 J1 모터가 계속 돌려야 해서 가속이 낮음. PETG 링크라 끝단 처짐 약 0.5 mm (200 g)</td></tr>
